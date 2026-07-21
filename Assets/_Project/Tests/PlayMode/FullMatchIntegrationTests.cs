@@ -1,0 +1,159 @@
+using System.Collections;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using AngleZero.Combat;
+using AngleZero.Match;
+using AngleZero.Objective;
+
+namespace AngleZero.Tests
+{
+    /// <summary>
+    /// Step 12 DoD: play a full match on the real map, start to finish, with no errors.
+    /// Unlike every other PlayMode test in this project, this one loads the actual saved
+    /// Phase1 scene (registered as build scene 0 since step 1) instead of building a synthetic
+    /// rig from scratch -- the whole point is to catch wiring gaps between systems that
+    /// per-system unit tests, each testing its own isolated rig, structurally can't see.
+    /// Unity's test framework fails a [UnityTest] on any Debug.LogError/exception during the
+    /// run, which is what actually enforces the DoD's "no errors" half.
+    /// </summary>
+    public class FullMatchIntegrationTests : InputTestFixture
+    {
+        // Loading the real Phase1 scene (unlike every other test here, which builds a small
+        // synthetic rig) leaves its walls/objects sitting in the active scene once the test
+        // ends. Without cleanup they leak into whatever test runs next in the same batch --
+        // e.g. a leftover wall interfering with an unrelated occlusion test's own geometry. Each
+        // test destroys the scene's root objects itself at the end (rather than a shared
+        // [UnityTearDown]) to avoid teardown-ordering issues against InputTestFixture's own
+        // per-test Input System reset -- destroying the scene's on-screen UI controls after that
+        // reset has already run throws inside their OnDisable.
+        private static void UnloadScene()
+        {
+            foreach (var go in SceneManager.GetActiveScene().GetRootGameObjects())
+                Object.DestroyImmediate(go);
+        }
+
+        [UnityTest]
+        public IEnumerator FullMatch_PlaysFromPrepToDecision_WithoutErrors()
+        {
+            var gamepad = InputSystem.AddDevice<Gamepad>();
+
+            SceneManager.LoadScene(0, LoadSceneMode.Single);
+            yield return null;
+            yield return null; // let every object's Awake/Start run
+
+            var matchManagerGo = GameObject.Find("MatchManager");
+            var playerGo = GameObject.Find("Player");
+            var botGo = GameObject.Find("Bot");
+            Assert.IsNotNull(matchManagerGo, "MatchManager should exist in the scene.");
+            Assert.IsNotNull(playerGo);
+            Assert.IsNotNull(botGo);
+
+            var matchManager = matchManagerGo.GetComponent<MatchManager>();
+            var botHealth = botGo.GetComponent<HealthComponent>();
+
+            // MatchManager should have auto-started (its own Start()) into round 1's prep phase.
+            Assert.That(matchManager.CurrentRoundNumber, Is.EqualTo(1));
+            Assert.That(matchManager.CurrentPhase, Is.EqualTo(RoundPhase.Prep));
+
+            // Fast-forward through the prep phase (skip real wall-clock waiting; auto-ticking
+            // itself was already exercised by the two real frames above without erroring).
+            matchManager.Tick(11f);
+            Assert.That(matchManager.CurrentPhase, Is.EqualTo(RoundPhase.Main));
+
+            // Round 1, played for real: move/aim/fire via simulated input and let the live
+            // pipeline resolve it on its own -- input -> PlayerController facing -> PlayerCombat
+            // targeting -> WeaponController -> HealthComponent -> Died -> MatchEliminationBridge
+            // -> MatchManager. This is exactly the chain that was silently broken before step 12
+            // (no Fire input existed, and event wiring done in the editor bootstrap never
+            // actually survived into Play mode).
+            Set(gamepad.rightStick, new Vector2(0f, 1f)); // Bot sits at (0, 8): aim/face toward it
+            Set(gamepad.rightTrigger, 1f); // hold fire
+            yield return null;
+            yield return null;
+
+            float elapsed = 0f;
+            const float timeout = 5f;
+            while (!botHealth.IsDead && elapsed < timeout)
+            {
+                yield return null;
+                elapsed += Time.deltaTime;
+            }
+
+            Assert.IsTrue(botHealth.IsDead, "The bot should die to real simulated player fire within the timeout.");
+
+            yield return null; // let the Died event / elimination bridge / round-end propagate
+
+            Assert.That(matchManager.CurrentPhase, Is.EqualTo(RoundPhase.Ended));
+            Assert.That(matchManager.AttackerRoundWins, Is.EqualTo(1),
+                "Killing the bot (defender) should score the round for attackers via the real death -> elimination wiring, not a direct Notify call.");
+
+            Set(gamepad.rightTrigger, 0f);
+
+            // Play out the rest of the match via direct round-outcome calls: combat correctness
+            // itself is already covered by steps 3-11's own tests, and round 1 above already
+            // proved the live combat -> elimination -> round-end chain connects for real. What's
+            // left to prove here is that MatchManager threads a whole match through to a decision.
+            matchManager.StartNextRound();
+            Assert.That(matchManager.CurrentRoundNumber, Is.EqualTo(2));
+            Assert.That(matchManager.CurrentPhase, Is.EqualTo(RoundPhase.Prep));
+
+            matchManager.NotifyBombDefused(); // round 2: defenders (1-1)
+            matchManager.StartNextRound();
+            matchManager.NotifyBombExploded(); // round 3: attackers (2-1)
+            matchManager.StartNextRound();
+            matchManager.NotifyBombExploded(); // round 4: attackers (3-1)
+            matchManager.StartNextRound();
+            matchManager.NotifyBombExploded(); // round 5: attackers (4-1) -> match decided
+
+            Assert.That(matchManager.MatchWinner, Is.EqualTo(RoundWinner.Attackers));
+            Assert.That(matchManager.AttackerRoundWins, Is.EqualTo(4));
+            Assert.That(matchManager.DefenderRoundWins, Is.EqualTo(1));
+            Assert.That(matchManager.CurrentRoundNumber, Is.EqualTo(5));
+
+            matchManager.StartNextRound(); // match over: further advancement is a no-op
+            Assert.That(matchManager.CurrentRoundNumber, Is.EqualTo(5));
+
+            UnloadScene();
+        }
+
+        [UnityTest]
+        public IEnumerator RealBombPlanterAndDefuser_WireIntoMatchManager_OnceTheSceneIsLoaded()
+        {
+            // Specifically targets a bug found during step 12's own integration audit: the
+            // editor bootstrap called MatchManager.ObservePlanter() directly at edit time, but
+            // C# event subscriptions aren't serialized data -- that call had zero effect once
+            // the scene was saved and later played. Fixed by moving the wiring into
+            // MatchManager.Start(). This test would have caught that regression.
+            SceneManager.LoadScene(0, LoadSceneMode.Single);
+            yield return null;
+            yield return null;
+
+            var playerGo = GameObject.Find("Player");
+            var siteGo = GameObject.Find("BombSite_A");
+            Assert.IsNotNull(playerGo);
+            Assert.IsNotNull(siteGo, "BombSite_A should exist in the scene.");
+
+            var planter = playerGo.GetComponent<BombPlanter>();
+            var defuser = playerGo.GetComponent<BombDefuser>();
+            Assert.IsNotNull(planter);
+            Assert.IsNotNull(defuser);
+
+            playerGo.transform.position = siteGo.transform.position;
+
+            planter.Tick(9f, interactHeld: true); // exceeds the 8s plant duration in one step
+            Assert.IsNotNull(planter.PlantedBomb, "Planting at a real site in the loaded scene should work.");
+
+            yield return null; // let the BombPlanted event (and MatchManager's subscription) run
+
+            defuser.Tick(9f, interactHeld: true); // exceeds the 8s defuse duration in one step
+
+            Assert.IsTrue(planter.PlantedBomb.WasDefused,
+                "The real BombDefuser's target should have been auto-assigned by MatchManager's runtime wiring -- if it wasn't, this Tick would be a no-op against a null target.");
+
+            UnloadScene();
+        }
+    }
+}

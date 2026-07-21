@@ -26,6 +26,7 @@ namespace AngleZero.Match
         [SerializeField] private int roundsToWin = 4;
         [SerializeField] private DroneOperator[] droneOperatorsToResetEachRound;
         [SerializeField] private BombPlanter[] bombPlantersToResetEachRound;
+        [SerializeField] private BombDefuser[] defusersToNotifyOnPlant;
 
         private bool roundDecided;
 
@@ -39,6 +40,24 @@ namespace AngleZero.Match
         public event Action<RoundPhase> PhaseChanged;
         public event Action<RoundWinner, int, int> RoundEnded;
         public event Action<RoundWinner> MatchEnded;
+
+        private void Start()
+        {
+            // Event subscriptions aren't serialized data, so this can't happen via the Editor
+            // bootstrap that wires the object references -- it has to run when the scene
+            // actually plays, same reasoning as MatchEliminationBridge.
+            if (bombPlantersToResetEachRound != null)
+                foreach (var planter in bombPlantersToResetEachRound)
+                    if (planter != null)
+                        ObservePlanter(planter, defusersToNotifyOnPlant);
+
+            StartNewMatch();
+        }
+
+        private void Update()
+        {
+            Tick(Time.deltaTime);
+        }
 
         public void StartNewMatch()
         {
@@ -98,12 +117,21 @@ namespace AngleZero.Match
 
         /// <summary>Wires a bomb-planter's future plants into round-outcome handling, without
         /// this class needing to know how/when planting happens.</summary>
-        public void ObservePlanter(BombPlanter planter)
+        public void ObservePlanter(BombPlanter planter) => ObservePlanter(planter, null);
+
+        /// <summary>As above, and also points the given defusers at whatever bomb gets planted --
+        /// a BombDefuser's target has to come from somewhere (spec §7.5's defuse action needs a
+        /// bomb to defuse), and this is that connection.</summary>
+        public void ObservePlanter(BombPlanter planter, BombDefuser[] defusersToNotify)
         {
             planter.BombPlanted += bomb =>
             {
                 bomb.OnExploded += NotifyBombExploded;
                 bomb.OnDefused += NotifyBombDefused;
+
+                if (defusersToNotify != null)
+                    foreach (var defuser in defusersToNotify)
+                        defuser?.SetTargetBomb(bomb);
             };
         }
 

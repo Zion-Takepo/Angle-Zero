@@ -254,6 +254,7 @@ RectTransform:
   - {fileID: 1324774106}
   - {fileID: 314685886}
   - {fileID: 1611651576}
+  - {fileID: 938750459}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -551,6 +552,164 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: c171caf3bec280d41b5680e10144cef6, type: 3}
+--- !u!1 &678332705
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 678332707}
+  - component: {fileID: 678332706}
+  - component: {fileID: 678332708}
+  m_Layer: 0
+  m_Name: MatchManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &678332706
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 678332705}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bd9cbf97b3dd4c84aa50f08f9593c240, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: AngleZero.Runtime::AngleZero.Match.MatchManager
+  prepDuration: 10
+  mainDuration: 150
+  roundsToWin: 4
+  droneOperatorsToResetEachRound:
+  - {fileID: 1235006932}
+  bombPlantersToResetEachRound:
+  - {fileID: 1235006931}
+  defusersToNotifyOnPlant:
+  - {fileID: 1235006930}
+--- !u!4 &678332707
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 678332705}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &678332708
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 678332705}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c34e8a71e5cf58748954b2446355673a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: AngleZero.Runtime::AngleZero.Match.MatchEliminationBridge
+  matchManager: {fileID: 678332706}
+  attackerHealth: {fileID: 535153675}
+  defenderHealth: {fileID: 1752146720}
+--- !u!1 &938750458
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 938750459}
+  - component: {fileID: 938750462}
+  - component: {fileID: 938750461}
+  - component: {fileID: 938750460}
+  m_Layer: 0
+  m_Name: FireButton
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &938750459
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 938750458}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 487919856}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 1, y: 0}
+  m_AnchorMax: {x: 1, y: 0}
+  m_AnchoredPosition: {x: -160, y: 220}
+  m_SizeDelta: {x: 160, y: 160}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &938750460
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 938750458}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6d54531977ecb194c95e2d3aa7a5d72a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.InputSystem::UnityEngine.InputSystem.OnScreen.OnScreenButton
+  m_ControlPath: <Gamepad>/rightTrigger
+--- !u!114 &938750461
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 938750458}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 0.25, b: 0.2, a: 0.85}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 10913, guid: 0000000000000000f000000000000000, type: 0}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &938750462
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 938750458}
+  m_CullTransparentMesh: 1
 --- !u!1 &1146949695
 GameObject:
   m_ObjectHideFlags: 0
@@ -774,6 +933,12 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 2230790550333029144, guid: ebc01ade6d0cd0a44a173160ebf2c4d9, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1235006930}
+    - targetCorrespondingSourceObject: {fileID: 2230790550333029144, guid: ebc01ade6d0cd0a44a173160ebf2c4d9, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1235006934}
+    - targetCorrespondingSourceObject: {fileID: 2230790550333029144, guid: ebc01ade6d0cd0a44a173160ebf2c4d9, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1235006933}
   m_SourcePrefab: {fileID: 100100000, guid: ebc01ade6d0cd0a44a173160ebf2c4d9, type: 3}
 --- !u!4 &1235006928 stripped
 Transform:
@@ -829,6 +994,40 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c318ff7ecaaaa694faba021e43001942, type: 3}
   m_Name: 
   m_EditorClassIdentifier: AngleZero.Runtime::AngleZero.Player.DroneOperator
+--- !u!114 &1235006933
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1235006929}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 252a611eb835fdc4d80bc15d46471b73, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: AngleZero.Runtime::AngleZero.Player.PlayerCombat
+  input: {fileID: 1373972204}
+  weapon: {fileID: 1235006934}
+  obstructionMask:
+    serializedVersion: 2
+    m_Bits: 256
+  potentialTargets:
+  - {fileID: 1752146721}
+--- !u!114 &1235006934
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1235006929}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ed4cfa10a384e146b5418f120c072e3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: AngleZero.Runtime::AngleZero.Combat.WeaponController
+  weapon: {fileID: 11400000, guid: 463a05d3258f8c040938aa3bf17f64c9, type: 2}
+  input: {fileID: 1373972204}
+  droneOperator: {fileID: 0}
 --- !u!1 &1324774105
 GameObject:
   m_ObjectHideFlags: 0
@@ -1537,11 +1736,11 @@ PrefabInstance:
       objectReference: {fileID: 535153675}
     - target: {fileID: 6366394892919819255, guid: 88c788289dd178f48aeda6764404a20e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 8
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6366394892919819255, guid: 88c788289dd178f48aeda6764404a20e, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0
+      value: 8
       objectReference: {fileID: 0}
     - target: {fileID: 6366394892919819255, guid: 88c788289dd178f48aeda6764404a20e, type: 3}
       propertyPath: m_LocalPosition.z
@@ -1580,6 +1779,22 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 88c788289dd178f48aeda6764404a20e, type: 3}
+--- !u!114 &1752146720 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4287983064223357460, guid: 88c788289dd178f48aeda6764404a20e, type: 3}
+  m_PrefabInstance: {fileID: 1752146719}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1752146721}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 65072466b1040d64284f41677c807295, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: AngleZero.Runtime::AngleZero.Combat.HealthComponent
+--- !u!1 &1752146721 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1940244279247123593, guid: 88c788289dd178f48aeda6764404a20e, type: 3}
+  m_PrefabInstance: {fileID: 1752146719}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1942899383
 GameObject:
   m_ObjectHideFlags: 0
@@ -1686,57 +1901,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &2022183037
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 2022183039}
-  - component: {fileID: 2022183038}
-  m_Layer: 0
-  m_Name: MatchManager
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &2022183038
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2022183037}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bd9cbf97b3dd4c84aa50f08f9593c240, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: AngleZero.Runtime::AngleZero.Match.MatchManager
-  prepDuration: 10
-  mainDuration: 150
-  roundsToWin: 4
-  droneOperatorsToResetEachRound:
-  - {fileID: 1235006932}
-  bombPlantersToResetEachRound:
-  - {fileID: 1235006931}
---- !u!4 &2022183039
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2022183037}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -1751,5 +1915,5 @@ SceneRoots:
   - {fileID: 675081427}
   - {fileID: 1671377137}
   - {fileID: 1942899386}
-  - {fileID: 2022183039}
   - {fileID: 1752146719}
+  - {fileID: 678332707}

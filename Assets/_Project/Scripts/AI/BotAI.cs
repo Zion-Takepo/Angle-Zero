@@ -49,6 +49,7 @@ namespace AngleZero.AI
                 visionNearRadius, visionFarConeHalfAngleDegrees, visionFarRange, obstructionMask);
 
             State = canSee ? BotState.Engaging : BotState.Searching;
+            weapon.SetTriggerHeld(State == BotState.Engaging);
 
             if (State != BotState.Engaging)
                 return;

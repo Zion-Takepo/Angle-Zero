@@ -33,6 +33,7 @@ namespace AngleZero.EditorTools
             var matchManager = matchManagerGo.AddComponent<MatchManager>();
 
             var planter = player.GetComponent<BombPlanter>();
+            var defuser = player.GetComponent<BombDefuser>();
             var droneOperator = player.GetComponent<DroneOperator>();
 
             var so = new SerializedObject(matchManager);
@@ -42,10 +43,15 @@ namespace AngleZero.EditorTools
             var plantersProp = so.FindProperty("bombPlantersToResetEachRound");
             plantersProp.arraySize = 1;
             plantersProp.GetArrayElementAtIndex(0).objectReferenceValue = planter;
+            var defusersProp = so.FindProperty("defusersToNotifyOnPlant");
+            defusersProp.arraySize = 1;
+            defusersProp.GetArrayElementAtIndex(0).objectReferenceValue = defuser;
             so.ApplyModifiedProperties();
 
-            if (planter != null)
-                matchManager.ObservePlanter(planter);
+            // Note: MatchManager wires ObservePlanter itself at runtime (Start()), from the
+            // bombPlantersToResetEachRound/defusersToNotifyOnPlant references set above -- event
+            // subscriptions aren't serialized data, so calling ObservePlanter() here in the editor
+            // bootstrap would have no effect once the scene is saved and later played.
 
             EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());
             AssetDatabase.SaveAssets();
