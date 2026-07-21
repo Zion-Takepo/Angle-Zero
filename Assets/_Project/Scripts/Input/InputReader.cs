@@ -14,33 +14,39 @@ namespace AngleZero.Input
 
         private InputAction moveAction;
         private InputAction aimAction;
+        private InputAction peekAction;
 
         public Vector2 MoveInput { get; private set; }
         public Vector2 AimInput { get; private set; }
+        public bool PeekHeld { get; private set; }
 
         private void Awake()
         {
             var map = actions.FindActionMap("Gameplay", throwIfNotFound: true);
             moveAction = map.FindAction("Move", throwIfNotFound: true);
             aimAction = map.FindAction("Aim", throwIfNotFound: true);
+            peekAction = map.FindAction("Peek", throwIfNotFound: true);
         }
 
         private void OnEnable()
         {
             moveAction.Enable();
             aimAction.Enable();
+            peekAction.Enable();
         }
 
         private void OnDisable()
         {
             moveAction.Disable();
             aimAction.Disable();
+            peekAction.Disable();
         }
 
         private void Update()
         {
             MoveInput = moveAction.ReadValue<Vector2>();
             AimInput = aimAction.ReadValue<Vector2>();
+            PeekHeld = peekAction.IsPressed();
         }
     }
 }

@@ -105,9 +105,9 @@ namespace AngleZero.Tests
             Assert.That(wall.State, Is.EqualTo(WallState.LargeHole));
             Assert.IsTrue(Physics2D.OverlapCircle(Vector2.zero, 0.1f, movementBlockMask) == null, "Large hole should let people pass.");
 
-            Object.Destroy(shooterGo);
-            Object.Destroy(targetGo);
-            Object.Destroy(wallGo);
+            Object.DestroyImmediate(shooterGo);
+            Object.DestroyImmediate(targetGo);
+            Object.DestroyImmediate(wallGo);
         }
     }
 }

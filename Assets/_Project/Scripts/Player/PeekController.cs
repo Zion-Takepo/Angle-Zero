@@ -1,0 +1,45 @@
+using UnityEngine;
+using AngleZero.Input;
+
+namespace AngleZero.Player
+{
+    /// <summary>
+    /// Dedicated peek button per spec §2.3: held down, offsets sideways by a fixed amount;
+    /// released, snaps straight back to the cover position (no offset). The head anchor leans
+    /// further out than the body anchor while peeking, which is what makes it possible for the
+    /// body's line to a shooter to stay blocked by cover while the head's clears it (§2.4).
+    /// Outside of peeking both anchors sit at zero offset, i.e. coincide with the character
+    /// center -- matching §2.2's concentric zones.
+    ///
+    /// The offset is applied in world space (not the anchors' local space) so the lean direction
+    /// stays tied to the cover's geometry and doesn't swing around as the character's aim/facing
+    /// rotates -- lean-around-a-corner is about the wall, not which way you're currently looking.
+    /// </summary>
+    public class PeekController : MonoBehaviour
+    {
+        [SerializeField] private InputReader input;
+        [SerializeField] private Transform bodyPivot;
+        [SerializeField] private Transform headAnchor;
+        [SerializeField] private float bodyPeekOffset = 0.5f;
+        [SerializeField] private float headExtraPeekOffset = 0.3f;
+        [SerializeField] private Vector3 peekWorldDirection = Vector3.right;
+
+        private void Update()
+        {
+            Apply(input != null && input.PeekHeld);
+        }
+
+        /// <summary>Applies (or clears) the peek offset. Split out from Update so tests can drive
+        /// it deterministically without needing a live InputReader.</summary>
+        public void Apply(bool peeking)
+        {
+            Vector3 direction = peekWorldDirection.normalized;
+            Vector3 basePosition = transform.position;
+
+            bodyPivot.position = peeking ? basePosition + direction * bodyPeekOffset : basePosition;
+            headAnchor.position = peeking
+                ? basePosition + direction * (bodyPeekOffset + headExtraPeekOffset)
+                : basePosition;
+        }
+    }
+}

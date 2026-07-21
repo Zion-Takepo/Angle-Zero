@@ -47,8 +47,8 @@ namespace AngleZero.Tests
             Assert.IsTrue(IsVisible(fog.SampleWorldPosition(new Vector2(0f, 10f))), "After aiming +Y, that far point should now be visible.");
             Assert.IsTrue(IsHidden(fog.SampleWorldPosition(new Vector2(10f, 0f))), "The old aim direction should now be dark.");
 
-            Object.Destroy(viewerGo);
-            Object.Destroy(fogGo);
+            Object.DestroyImmediate(viewerGo);
+            Object.DestroyImmediate(fogGo);
             yield return null;
         }
 
@@ -81,9 +81,9 @@ namespace AngleZero.Tests
             Assert.IsTrue(IsVisible(fog.SampleWorldPosition(new Vector2(0f, 2f))),
                 "An unobstructed point within the near circle should remain visible.");
 
-            Object.Destroy(viewerGo);
-            Object.Destroy(wallGo);
-            Object.Destroy(fogGo);
+            Object.DestroyImmediate(viewerGo);
+            Object.DestroyImmediate(wallGo);
+            Object.DestroyImmediate(fogGo);
         }
     }
 }

@@ -57,7 +57,7 @@ namespace AngleZero.Tests
             Assert.That(health.CurrentHealth, Is.EqualTo(100f), "A target directly behind a wall must take no damage.");
             Assert.IsFalse(health.IsDead);
 
-            Object.Destroy(wallGo);
+            Object.DestroyImmediate(wallGo);
             yield return null; // let the collider deregister
 
             weaponController.Tick(0.1f); // let cooldown elapse
@@ -65,8 +65,8 @@ namespace AngleZero.Tests
             Assert.IsTrue(fired);
             Assert.That(health.CurrentHealth, Is.EqualTo(60f), "With the wall gone, the same shot should land normally.");
 
-            Object.Destroy(shooterGo);
-            Object.Destroy(targetGo);
+            Object.DestroyImmediate(shooterGo);
+            Object.DestroyImmediate(targetGo);
         }
     }
 }

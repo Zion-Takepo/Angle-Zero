@@ -30,6 +30,7 @@ namespace AngleZero.Tests
             var map = actionsAsset.AddActionMap("Gameplay");
             map.AddAction("Move", binding: "<Gamepad>/leftStick");
             map.AddAction("Aim", binding: "<Gamepad>/rightStick");
+            map.AddAction("Peek", type: InputActionType.Button, binding: "<Gamepad>/leftShoulder");
 
             var readerGo = new GameObject("Reader");
             readerGo.SetActive(false);
@@ -67,9 +68,9 @@ namespace AngleZero.Tests
             Assert.That(Vector3.Distance(playerGo.transform.position, posAfterAimOnly), Is.LessThan(0.01f),
                 "Aiming without move input should not translate the player.");
 
-            Object.Destroy(readerGo);
-            Object.Destroy(playerGo);
-            Object.Destroy(actionsAsset);
+            Object.DestroyImmediate(readerGo);
+            Object.DestroyImmediate(playerGo);
+            Object.DestroyImmediate(actionsAsset);
         }
     }
 }
