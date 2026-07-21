@@ -99,7 +99,10 @@ namespace AngleZero.EditorTools
             rect.anchorMax = new Vector2(1f, 0f);
             rect.pivot = new Vector2(0.5f, 0.5f);
             rect.sizeDelta = new Vector2(160f, 160f);
-            rect.anchoredPosition = new Vector2(-160f, 220f);
+            // The AimStick (step 1) occupies roughly x:[-380,-60], y:[60,380] from this same
+            // bottom-right anchor -- placed directly above it here (y:[400,560]) instead of
+            // overlapping, which is what a real playthrough surfaced (see game_spec history).
+            rect.anchoredPosition = new Vector2(-220f, 480f);
 
             var image = buttonGo.GetComponent<Image>();
             image.sprite = knob;
