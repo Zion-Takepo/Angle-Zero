@@ -1,13 +1,13 @@
 using UnityEngine;
 using AngleZero.Input;
 
-namespace AngleZero.Debugging
+namespace AngleZero.Player
 {
     /// <summary>
-    /// Step 1 verification only: proves the move/aim virtual sticks drive a transform
-    /// independently (position from Move, facing from Aim). Not the real player controller.
+    /// Twin-stick movement: position follows Move, facing follows Aim. The two are
+    /// read independently every frame so moving and aiming never influence each other.
     /// </summary>
-    public class InputDebugMover : MonoBehaviour
+    public class PlayerController : MonoBehaviour
     {
         [SerializeField] private InputReader input;
         [SerializeField] private float moveSpeed = 4f;
