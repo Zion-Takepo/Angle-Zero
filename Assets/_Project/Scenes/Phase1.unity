@@ -690,6 +690,10 @@ PrefabInstance:
       propertyPath: input
       value: 
       objectReference: {fileID: 1373972204}
+    - target: {fileID: 1343877772339941959, guid: ebc01ade6d0cd0a44a173160ebf2c4d9, type: 3}
+      propertyPath: input
+      value: 
+      objectReference: {fileID: 1373972204}
     - target: {fileID: 2230790550333029144, guid: ebc01ade6d0cd0a44a173160ebf2c4d9, type: 3}
       propertyPath: m_Name
       value: Player

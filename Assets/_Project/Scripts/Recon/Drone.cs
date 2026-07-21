@@ -1,0 +1,81 @@
+using System.Collections.Generic;
+using UnityEngine;
+using AngleZero.Combat;
+using AngleZero.Input;
+
+namespace AngleZero.Recon
+{
+    /// <summary>
+    /// Recon drone from spec §6.1: player-steered, short duration, its light radius reveals
+    /// Detectable targets (occluded by walls same as vision/gunfire). Destroyed by a single hit
+    /// (§6.2); detection stops the instant it's destroyed or its duration runs out.
+    /// </summary>
+    public class Drone : MonoBehaviour
+    {
+        [SerializeField] private float duration = 8f;
+        [SerializeField] private float moveSpeed = 8f;
+        [SerializeField] private float lightRadius = 5f;
+        [SerializeField] private LayerMask visionObstructionMask;
+
+        private static readonly List<Detectable> EmptyList = new();
+        private readonly List<Detectable> detected = new();
+        private readonly Collider2D[] overlapBuffer = new Collider2D[32];
+
+        private InputReader steeringInput;
+        private float remainingTime;
+        private bool destroyed;
+
+        public bool IsActive => !destroyed && remainingTime > 0f;
+        public IReadOnlyList<Detectable> DetectedTargets => IsActive ? detected : EmptyList;
+
+        public void Launch(InputReader steeringInputReader)
+        {
+            steeringInput = steeringInputReader;
+            remainingTime = duration;
+            destroyed = false;
+        }
+
+        private void Update()
+        {
+            Vector2 steer = steeringInput != null ? steeringInput.AimInput : Vector2.zero;
+            Tick(Time.deltaTime, steer);
+        }
+
+        /// <summary>Advances the drone by one step. Exposed separately from Update so tests can
+        /// drive it deterministically, matching the rest of the codebase's Tick(dt) convention.</summary>
+        public void Tick(float deltaTime, Vector2 steer)
+        {
+            if (!IsActive)
+                return;
+
+            remainingTime = Mathf.Max(0f, remainingTime - deltaTime);
+            transform.position += (Vector3)(steer * moveSpeed * deltaTime);
+
+            RefreshDetection();
+        }
+
+        public void DestroyByHit()
+        {
+            destroyed = true;
+            detected.Clear();
+        }
+
+        private void RefreshDetection()
+        {
+            detected.Clear();
+            if (!IsActive)
+                return;
+
+            int count = Physics2D.OverlapCircleNonAlloc(transform.position, lightRadius, overlapBuffer);
+            for (int i = 0; i < count; i++)
+            {
+                var target = overlapBuffer[i].GetComponentInParent<Detectable>();
+                if (target == null || detected.Contains(target))
+                    continue;
+
+                if (LineOfSight.IsClear(transform.position, target.transform.position, visionObstructionMask))
+                    detected.Add(target);
+            }
+        }
+    }
+}

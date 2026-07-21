@@ -15,10 +15,12 @@ namespace AngleZero.Input
         private InputAction moveAction;
         private InputAction aimAction;
         private InputAction peekAction;
+        private InputAction droneAction;
 
         public Vector2 MoveInput { get; private set; }
         public Vector2 AimInput { get; private set; }
         public bool PeekHeld { get; private set; }
+        public bool DroneActivatePressed { get; private set; }
 
         private void Awake()
         {
@@ -26,6 +28,7 @@ namespace AngleZero.Input
             moveAction = map.FindAction("Move", throwIfNotFound: true);
             aimAction = map.FindAction("Aim", throwIfNotFound: true);
             peekAction = map.FindAction("Peek", throwIfNotFound: true);
+            droneAction = map.FindAction("Drone", throwIfNotFound: true);
         }
 
         private void OnEnable()
@@ -33,6 +36,7 @@ namespace AngleZero.Input
             moveAction.Enable();
             aimAction.Enable();
             peekAction.Enable();
+            droneAction.Enable();
         }
 
         private void OnDisable()
@@ -40,6 +44,7 @@ namespace AngleZero.Input
             moveAction.Disable();
             aimAction.Disable();
             peekAction.Disable();
+            droneAction.Disable();
         }
 
         private void Update()
@@ -47,6 +52,7 @@ namespace AngleZero.Input
             MoveInput = moveAction.ReadValue<Vector2>();
             AimInput = aimAction.ReadValue<Vector2>();
             PeekHeld = peekAction.IsPressed();
+            DroneActivatePressed = droneAction.WasPressedThisFrame();
         }
     }
 }

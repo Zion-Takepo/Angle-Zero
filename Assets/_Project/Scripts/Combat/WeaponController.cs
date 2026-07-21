@@ -1,6 +1,8 @@
 using UnityEngine;
 using AngleZero.Input;
 using AngleZero.Environment;
+using AngleZero.Player;
+using AngleZero.Recon;
 
 namespace AngleZero.Combat
 {
@@ -9,10 +11,14 @@ namespace AngleZero.Combat
     {
         [SerializeField] private WeaponDefinition weapon;
         [SerializeField] private InputReader input;
+        [SerializeField] private DroneOperator droneOperator;
 
         private AccuracyCone cone;
         private float cooldownRemaining;
         private bool triggerHeld;
+
+        /// <summary>Unarmed while operating the recon drone (spec §6.2).</summary>
+        private bool CanFire => cooldownRemaining <= 0f && (droneOperator == null || !droneOperator.IsOperatingDrone);
 
         // Lazily built on first use rather than in Awake: Awake's timing relative to when
         // `weapon` gets assigned isn't guaranteed (e.g. edit-mode tests never enter Play Mode).
@@ -41,7 +47,7 @@ namespace AngleZero.Combat
 
         public bool TryFireAt(HealthComponent target, HitZone zone)
         {
-            if (cooldownRemaining > 0f)
+            if (!CanFire)
                 return false;
 
             RegisterShotFired();
@@ -56,7 +62,7 @@ namespace AngleZero.Combat
         /// </summary>
         public bool TryFireAtZone(HealthComponent target, CharacterHitZones targetZones, HitZone zone, LayerMask obstructionMask)
         {
-            if (cooldownRemaining > 0f)
+            if (!CanFire)
                 return false;
 
             RegisterShotFired();
@@ -85,11 +91,23 @@ namespace AngleZero.Combat
         /// </summary>
         public bool TryFireAtWall(DestructibleWall wall)
         {
-            if (cooldownRemaining > 0f)
+            if (!CanFire)
                 return false;
 
             RegisterShotFired();
             wall.ApplyGunfireDamage(weapon.bodyDamage);
+            return true;
+        }
+
+        /// <summary>Direct "shoot the drone" action (spec §6.2: destroyed by a single hit,
+        /// regardless of the weapon's damage value -- mirrors head shots always being lethal).</summary>
+        public bool TryFireAtDrone(Drone drone)
+        {
+            if (!CanFire)
+                return false;
+
+            RegisterShotFired();
+            drone.DestroyByHit();
             return true;
         }
 

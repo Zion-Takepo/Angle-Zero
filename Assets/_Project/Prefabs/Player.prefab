@@ -45,6 +45,7 @@ GameObject:
   - component: {fileID: 3978848720396293632}
   - component: {fileID: 1869918905178834796}
   - component: {fileID: 8958562381768205198}
+  - component: {fileID: 1343877772339941959}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -148,6 +149,8 @@ MonoBehaviour:
   blockingMask:
     serializedVersion: 2
     m_Bits: 768
+  droneOperator: {fileID: 1343877772339941959}
+  droneOperatingSpeedMultiplier: 0.5
 --- !u!114 &3978848720396293632
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -195,6 +198,20 @@ MonoBehaviour:
   bodyPeekOffset: 0.5
   headExtraPeekOffset: 0.3
   peekWorldDirection: {x: 1, y: 0, z: 0}
+--- !u!114 &1343877772339941959
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2230790550333029144}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c318ff7ecaaaa694faba021e43001942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: AngleZero.Runtime::AngleZero.Player.DroneOperator
+  input: {fileID: 0}
+  dronePrefab: {fileID: 9175038146868897164, guid: d6c9a2b2124bd294bbfa3234be7d9386, type: 3}
 --- !u!1 &2652063464980018924
 GameObject:
   m_ObjectHideFlags: 0
