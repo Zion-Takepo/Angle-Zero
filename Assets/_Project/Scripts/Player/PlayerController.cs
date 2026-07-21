@@ -11,11 +11,16 @@ namespace AngleZero.Player
     {
         [SerializeField] private InputReader input;
         [SerializeField] private float moveSpeed = 4f;
+        [SerializeField] private float collisionRadius = 0.4f;
+        [SerializeField] private LayerMask blockingMask;
 
         private void Update()
         {
             Vector2 move = input.MoveInput;
-            transform.position += (Vector3)(move * moveSpeed * Time.deltaTime);
+            Vector3 targetPosition = transform.position + (Vector3)(move * moveSpeed * Time.deltaTime);
+
+            if (Physics2D.OverlapCircle(targetPosition, collisionRadius, blockingMask) == null)
+                transform.position = targetPosition;
 
             Vector2 aim = input.AimInput;
             if (aim.sqrMagnitude > 0.0001f)

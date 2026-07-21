@@ -1,5 +1,6 @@
 using UnityEngine;
 using AngleZero.Input;
+using AngleZero.Environment;
 
 namespace AngleZero.Combat
 {
@@ -60,9 +61,35 @@ namespace AngleZero.Combat
 
             RegisterShotFired();
 
-            if (LineOfSight.IsClear(transform.position, targetZones.CenterFor(zone), obstructionMask))
+            RaycastHit2D hit = LineOfSight.Raycast(transform.position, targetZones.CenterFor(zone), obstructionMask);
+            if (hit.collider == null)
+            {
                 target.ApplyDamage(weapon.bodyDamage, zone);
+            }
+            else
+            {
+                var wall = hit.collider.GetComponentInParent<DestructibleWall>();
+                if (wall != null)
+                    wall.ApplyGunfireDamage(weapon.bodyDamage);
+            }
 
+            return true;
+        }
+
+        /// <summary>
+        /// Direct "shoot the wall itself" action (spec §4.3's normal-gunfire-accumulates-damage
+        /// path), independent of any target. Needed because once a wall reaches SmallHole its
+        /// occlusion collider stops appearing in <see cref="TryFireAtZone"/>'s raycast at all --
+        /// shots fired *through* the gap at someone don't touch the wall -- so this is how
+        /// continued gunfire aimed at the wall itself pushes it on toward LargeHole.
+        /// </summary>
+        public bool TryFireAtWall(DestructibleWall wall)
+        {
+            if (cooldownRemaining > 0f)
+                return false;
+
+            RegisterShotFired();
+            wall.ApplyGunfireDamage(weapon.bodyDamage);
             return true;
         }
 

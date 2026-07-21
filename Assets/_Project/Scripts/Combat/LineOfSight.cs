@@ -9,5 +9,12 @@ namespace AngleZero.Combat
         {
             return !Physics2D.Linecast(from, to, obstructionMask);
         }
+
+        /// <summary>Raw query for callers that need to know *what* blocked the line (e.g. a
+        /// destructible wall taking gunfire damage from the shot that hit it).</summary>
+        public static RaycastHit2D Raycast(Vector2 from, Vector2 to, LayerMask obstructionMask)
+        {
+            return Physics2D.Linecast(from, to, obstructionMask);
+        }
     }
 }

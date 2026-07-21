@@ -110,6 +110,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: AngleZero.Runtime::AngleZero.Player.PlayerController
   input: {fileID: 0}
   moveSpeed: 4
+  collisionRadius: 0.4
+  blockingMask:
+    serializedVersion: 2
+    m_Bits: 768
 --- !u!114 &3978848720396293632
 MonoBehaviour:
   m_ObjectHideFlags: 0

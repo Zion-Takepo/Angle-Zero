@@ -5,5 +5,6 @@ namespace AngleZero.Combat
     public static class PhysicsLayers
     {
         public const string Wall = "Wall";
+        public const string WallBlocking = "WallBlocking";
     }
 }
