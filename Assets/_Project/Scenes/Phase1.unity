@@ -796,6 +796,17 @@ MonoBehaviour:
   - {fileID: 1942899384}
   bombPrefab: {fileID: 311076835278564484, guid: d62b50a4b795ac942b7cd14b16be9e11, type: 3}
   plantDuration: 8
+--- !u!114 &1235006932 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 1343877772339941959, guid: ebc01ade6d0cd0a44a173160ebf2c4d9, type: 3}
+  m_PrefabInstance: {fileID: 1235006927}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1235006929}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c318ff7ecaaaa694faba021e43001942, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: AngleZero.Runtime::AngleZero.Player.DroneOperator
 --- !u!1 &1324774105
 GameObject:
   m_ObjectHideFlags: 0
@@ -1588,6 +1599,57 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2022183037
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2022183039}
+  - component: {fileID: 2022183038}
+  m_Layer: 0
+  m_Name: MatchManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &2022183038
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2022183037}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bd9cbf97b3dd4c84aa50f08f9593c240, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: AngleZero.Runtime::AngleZero.Match.MatchManager
+  prepDuration: 10
+  mainDuration: 150
+  roundsToWin: 4
+  droneOperatorsToResetEachRound:
+  - {fileID: 1235006932}
+  bombPlantersToResetEachRound:
+  - {fileID: 1235006931}
+--- !u!4 &2022183039
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2022183037}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -1602,3 +1664,4 @@ SceneRoots:
   - {fileID: 675081427}
   - {fileID: 1671377137}
   - {fileID: 1942899386}
+  - {fileID: 2022183039}

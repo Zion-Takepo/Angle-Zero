@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using AngleZero.Input;
 
@@ -21,6 +22,11 @@ namespace AngleZero.Objective
 
         public float Progress01 => Mathf.Clamp01(progress / plantDuration);
         public Bomb PlantedBomb { get; private set; }
+
+        /// <summary>Fired the moment a plant completes, so match management (step 10) can hook
+        /// the new bomb's OnExploded/OnDefused into round-outcome handling without this class
+        /// needing to know anything about rounds.</summary>
+        public event Action<Bomb> BombPlanted;
 
         private void Update()
         {
@@ -72,6 +78,19 @@ namespace AngleZero.Objective
         {
             PlantedBomb = Instantiate(bombPrefab, site.transform.position, Quaternion.identity);
             PlantedBomb.Arm();
+            BombPlanted?.Invoke(PlantedBomb);
+        }
+
+        /// <summary>Hook for step 10's round loop: clears the resolved bomb so the site can be
+        /// planted again next round.</summary>
+        public void ResetForNewRound()
+        {
+            if (PlantedBomb != null)
+                Destroy(PlantedBomb.gameObject);
+
+            PlantedBomb = null;
+            siteBeingPlanted = null;
+            progress = 0f;
         }
     }
 }
