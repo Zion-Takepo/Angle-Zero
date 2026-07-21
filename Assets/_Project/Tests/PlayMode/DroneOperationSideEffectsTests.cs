@@ -30,6 +30,7 @@ namespace AngleZero.Tests
             map.AddAction("Aim", binding: "<Gamepad>/rightStick");
             map.AddAction("Peek", type: InputActionType.Button, binding: "<Gamepad>/leftShoulder");
             map.AddAction("Drone", type: InputActionType.Button, binding: "<Gamepad>/rightShoulder");
+            map.AddAction("Interact", type: InputActionType.Button, binding: "<Gamepad>/buttonSouth");
 
             var readerGo = new GameObject("Reader");
             readerGo.SetActive(false);

@@ -1,0 +1,60 @@
+using UnityEngine;
+using AngleZero.Input;
+
+namespace AngleZero.Objective
+{
+    /// <summary>
+    /// Hold-to-defuse an armed bomb (spec §7.5: 7-10s; 8s as the concrete initial value).
+    /// The target bomb is assigned externally via <see cref="SetTargetBomb"/> rather than
+    /// self-discovered -- step 10's round loop is the natural place to wire "the bomb that
+    /// just got planted" to whichever defenders are nearby, since that requires the team/round
+    /// bookkeeping this step doesn't have yet.
+    /// </summary>
+    public class BombDefuser : MonoBehaviour
+    {
+        [SerializeField] private InputReader input;
+        [SerializeField] private float interactRadius = 1.5f;
+        [SerializeField] private float defuseDuration = 8f;
+
+        private Bomb targetBomb;
+        private float progress;
+
+        public float Progress01 => Mathf.Clamp01(progress / defuseDuration);
+
+        public void SetTargetBomb(Bomb bomb)
+        {
+            targetBomb = bomb;
+            progress = 0f;
+        }
+
+        private void Update()
+        {
+            Tick(Time.deltaTime, input != null && input.InteractHeld);
+        }
+
+        /// <summary>Exposed separately from Update so tests can drive it deterministically.</summary>
+        public void Tick(float deltaTime, bool interactHeld)
+        {
+            if (targetBomb == null || targetBomb.IsResolved)
+            {
+                progress = 0f;
+                return;
+            }
+
+            bool inRange = Vector2.Distance(transform.position, targetBomb.transform.position) <= interactRadius;
+            if (interactHeld && inRange)
+            {
+                progress += deltaTime;
+                if (progress >= defuseDuration)
+                {
+                    targetBomb.TryDefuse();
+                    progress = 0f;
+                }
+            }
+            else
+            {
+                progress = 0f;
+            }
+        }
+    }
+}
