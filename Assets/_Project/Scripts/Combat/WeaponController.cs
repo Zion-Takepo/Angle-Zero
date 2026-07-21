@@ -43,10 +43,33 @@ namespace AngleZero.Combat
             if (cooldownRemaining > 0f)
                 return false;
 
-            cooldownRemaining = weapon.fireInterval;
-            Cone.RegisterShot();
+            RegisterShotFired();
             target.ApplyDamage(weapon.bodyDamage, zone);
             return true;
+        }
+
+        /// <summary>
+        /// As <see cref="TryFireAt"/>, but the shot only deals damage if the specific zone's
+        /// center has an unobstructed line back to this weapon (spec §2.4). The shot still fires
+        /// -- consuming cooldown and widening the cone -- even when it hits a wall instead.
+        /// </summary>
+        public bool TryFireAtZone(HealthComponent target, CharacterHitZones targetZones, HitZone zone, LayerMask obstructionMask)
+        {
+            if (cooldownRemaining > 0f)
+                return false;
+
+            RegisterShotFired();
+
+            if (LineOfSight.IsClear(transform.position, targetZones.CenterFor(zone), obstructionMask))
+                target.ApplyDamage(weapon.bodyDamage, zone);
+
+            return true;
+        }
+
+        private void RegisterShotFired()
+        {
+            cooldownRemaining = weapon.fireInterval;
+            Cone.RegisterShot();
         }
     }
 }

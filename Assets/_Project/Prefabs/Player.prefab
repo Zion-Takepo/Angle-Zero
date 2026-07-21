@@ -11,6 +11,8 @@ GameObject:
   - component: {fileID: 8304839098918165851}
   - component: {fileID: 7199839261611847159}
   - component: {fileID: 776849639317358759}
+  - component: {fileID: 3978848720396293632}
+  - component: {fileID: 1869918905178834796}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -108,6 +110,34 @@ MonoBehaviour:
   m_EditorClassIdentifier: AngleZero.Runtime::AngleZero.Player.PlayerController
   input: {fileID: 0}
   moveSpeed: 4
+--- !u!114 &3978848720396293632
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2230790550333029144}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 65072466b1040d64284f41677c807295, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: AngleZero.Runtime::AngleZero.Combat.HealthComponent
+  maxHealth: 100
+--- !u!114 &1869918905178834796
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2230790550333029144}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cfb8b25a07634ee43b4a7e17b92bf978, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: AngleZero.Runtime::AngleZero.Combat.CharacterHitZones
+  headRadius: 0.15
+  bodyRadius: 0.4
+  headAnchor: {fileID: 0}
 --- !u!1 &4577119421626664079
 GameObject:
   m_ObjectHideFlags: 0
