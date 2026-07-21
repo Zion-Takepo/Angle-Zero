@@ -1,0 +1,75 @@
+using System.Collections;
+using System.Reflection;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+using AngleZero.AI;
+using AngleZero.Combat;
+
+namespace AngleZero.Tests
+{
+    /// <summary>Step 11 DoD, wall-occlusion variant: a target within vision range/angle but
+    /// hidden behind a wall still shouldn't be detected -- reusing the same Linecast occlusion
+    /// as every other sightline in this game (spec §10.2 explicitly says detection reuses ch.5's
+    /// vision rules).</summary>
+    public class BotAIWallOcclusionTests
+    {
+        private static void SetField(object target, string name, object value) =>
+            typeof(BotAI).GetField(name, BindingFlags.NonPublic | BindingFlags.Instance).SetValue(target, value);
+
+        [UnityTest]
+        public IEnumerator TargetBehindWall_WithinVisionRange_StillNotDetected()
+        {
+            int wallLayer = LayerMask.NameToLayer(PhysicsLayers.Wall);
+            Assert.That(wallLayer, Is.Not.EqualTo(-1), "Wall layer must exist; run Step4WallsBootstrap first.");
+            LayerMask wallMask = 1 << wallLayer;
+
+            var targetGo = new GameObject("Target");
+            targetGo.transform.position = new Vector3(10f, 0f, 0f);
+            var targetHealth = targetGo.AddComponent<HealthComponent>();
+            var targetZones = targetGo.AddComponent<CharacterHitZones>();
+
+            var wallGo = new GameObject("Wall");
+            wallGo.layer = wallLayer;
+            wallGo.transform.position = new Vector3(5f, 0f, 0f);
+            wallGo.transform.localScale = new Vector3(0.3f, 3f, 1f);
+            wallGo.AddComponent<BoxCollider2D>();
+
+            var botGo = new GameObject("Bot");
+            var weapon = botGo.AddComponent<WeaponController>();
+            var weaponDef = ScriptableObject.CreateInstance<WeaponDefinition>();
+            weaponDef.bodyDamage = 10f;
+            weaponDef.fireInterval = 0.01f;
+            weaponDef.staticConeHalfAngleDegrees = 3f;
+            weaponDef.fullMoveConeHalfAngleDegrees = 18f;
+            weaponDef.effectiveRangeStaticMeters = 50f;
+            typeof(WeaponController).GetField("weapon", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(weapon, weaponDef);
+
+            var bot = botGo.AddComponent<BotAI>();
+            SetField(bot, "weapon", weapon);
+            SetField(bot, "targetHealth", targetHealth);
+            SetField(bot, "targetZones", targetZones);
+            SetField(bot, "obstructionMask", wallMask);
+            SetField(bot, "visionNearRadius", 4f);
+            SetField(bot, "visionFarConeHalfAngleDegrees", 50f);
+            SetField(bot, "visionFarRange", 15f);
+            SetField(bot, "facingDirection", Vector2.right);
+
+            yield return null; // let the wall collider register
+
+            bot.Tick(0.02f);
+
+            Assert.That(bot.State, Is.EqualTo(BotState.Searching), "Target is within range/angle but hidden by a wall -- should not be detected.");
+            Assert.That(targetHealth.CurrentHealth, Is.EqualTo(100f));
+
+            Object.DestroyImmediate(wallGo);
+            yield return null;
+
+            bot.Tick(0.02f);
+            Assert.That(bot.State, Is.EqualTo(BotState.Engaging), "With the wall gone, the same target should now be detected.");
+
+            Object.DestroyImmediate(targetGo);
+            Object.DestroyImmediate(botGo);
+        }
+    }
+}
