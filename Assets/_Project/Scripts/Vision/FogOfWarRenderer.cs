@@ -1,0 +1,107 @@
+using UnityEngine;
+
+namespace AngleZero.Vision
+{
+    /// <summary>
+    /// Darkens everything outside the hybrid vision shape (spec §5.2's "dark ~ semi-transparent
+    /// overlay" from §5.2's last bullet). Implemented as a CPU-computed Texture2D rather than a
+    /// stencil-masked shader: cheap at prototype resolution, and its pixels can be read back
+    /// directly in automated tests without needing a live Editor session to eyeball the result.
+    /// </summary>
+    [RequireComponent(typeof(SpriteRenderer))]
+    public class FogOfWarRenderer : MonoBehaviour
+    {
+        [SerializeField] private Transform viewer;
+        [SerializeField] private float nearRadius = 4f;
+        [SerializeField] private float farConeHalfAngleDegrees = 50f;
+        [SerializeField] private float farRange = 15f;
+        [SerializeField] private LayerMask obstructionMask;
+        [SerializeField] private int resolution = 64;
+        [SerializeField] private float worldSize = 32f;
+        [SerializeField] private Color hiddenColor = new Color(0f, 0f, 0f, 0.85f);
+        [SerializeField] private Color visibleColor = new Color(0f, 0f, 0f, 0f);
+
+        private Texture2D texture;
+        private SpriteRenderer spriteRenderer;
+        private Vector2 lastOrigin;
+        private float lastStep;
+
+        public Texture2D FogTexture => texture;
+
+        private void EnsureTexture()
+        {
+            if (texture != null)
+                return;
+
+            texture = new Texture2D(resolution, resolution, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+
+            spriteRenderer = GetComponent<SpriteRenderer>();
+            spriteRenderer.sprite = Sprite.Create(
+                texture,
+                new Rect(0f, 0f, resolution, resolution),
+                new Vector2(0.5f, 0.5f),
+                resolution / worldSize);
+            spriteRenderer.sortingOrder = 100;
+        }
+
+        private void Update()
+        {
+            RefreshNow();
+        }
+
+        public void RefreshNow()
+        {
+            if (viewer == null)
+                return;
+
+            EnsureTexture();
+
+            Vector2 viewerPos = viewer.position;
+            Vector2 aimDirection = viewer.right;
+            transform.position = new Vector3(viewerPos.x, viewerPos.y, transform.position.z);
+
+            lastOrigin = viewerPos - new Vector2(worldSize, worldSize) * 0.5f;
+            lastStep = worldSize / resolution;
+
+            var pixels = new Color[resolution * resolution];
+            for (int y = 0; y < resolution; y++)
+            {
+                for (int x = 0; x < resolution; x++)
+                {
+                    Vector2 worldPos = PixelCenterToWorld(x, y);
+                    bool visible = VisionShape.IsPointVisible(
+                        viewerPos, aimDirection, worldPos, nearRadius, farConeHalfAngleDegrees, farRange, obstructionMask);
+                    pixels[y * resolution + x] = visible ? visibleColor : hiddenColor;
+                }
+            }
+
+            texture.SetPixels(pixels);
+            texture.Apply();
+        }
+
+        private Vector2 PixelCenterToWorld(int x, int y)
+        {
+            return lastOrigin + new Vector2((x + 0.5f) * lastStep, (y + 0.5f) * lastStep);
+        }
+
+        /// <summary>Reads back the fog color at a world position, using the same mapping RefreshNow
+        /// just used to write the texture. Intended for tests; a null result means out of bounds.</summary>
+        public Color? SampleWorldPosition(Vector2 worldPos)
+        {
+            if (texture == null)
+                return null;
+
+            Vector2 local = (worldPos - lastOrigin) / lastStep;
+            int x = Mathf.FloorToInt(local.x);
+            int y = Mathf.FloorToInt(local.y);
+            if (x < 0 || y < 0 || x >= resolution || y >= resolution)
+                return null;
+
+            return texture.GetPixel(x, y);
+        }
+    }
+}
