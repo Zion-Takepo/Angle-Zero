@@ -83,6 +83,41 @@ namespace AngleZero.Combat
         }
 
         /// <summary>
+        /// Auto-targeting fire (spec §3.2: the cone is accuracy, not flavor): which zone the shot
+        /// actually lands on -- if any -- is resolved randomly from the cone's spread at the
+        /// moment the trigger is pulled, via <see cref="ShotResolver"/>, rather than always
+        /// aiming at a fixed zone. The shot still fires (cooldown/cone still advance) even on a
+        /// clean miss. Whichever zone gets resolved still goes through the same occlusion check
+        /// as <see cref="TryFireAtZone"/> (a wall can still block it, or take the damage itself).
+        /// </summary>
+        public bool TryFireAtTarget(HealthComponent target, CharacterHitZones targetZones, LayerMask obstructionMask)
+        {
+            if (!CanFire)
+                return false;
+
+            float coneHalfAngleAtTimeOfShot = Cone.CurrentHalfAngleDegrees;
+            RegisterShotFired();
+
+            HitZone? resolvedZone = ShotResolver.Resolve(transform.position, transform.right, coneHalfAngleAtTimeOfShot, targetZones);
+            if (resolvedZone == null)
+                return true; // fired, missed both zones
+
+            RaycastHit2D hit = LineOfSight.Raycast(transform.position, targetZones.CenterFor(resolvedZone.Value), obstructionMask);
+            if (hit.collider == null)
+            {
+                target.ApplyDamage(weapon.bodyDamage, resolvedZone.Value);
+            }
+            else
+            {
+                var wall = hit.collider.GetComponentInParent<DestructibleWall>();
+                if (wall != null)
+                    wall.ApplyGunfireDamage(weapon.bodyDamage);
+            }
+
+            return true;
+        }
+
+        /// <summary>
         /// Direct "shoot the wall itself" action (spec §4.3's normal-gunfire-accumulates-damage
         /// path), independent of any target. Needed because once a wall reaches SmallHole its
         /// occlusion collider stops appearing in <see cref="TryFireAtZone"/>'s raycast at all --

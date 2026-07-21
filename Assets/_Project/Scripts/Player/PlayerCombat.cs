@@ -7,11 +7,9 @@ namespace AngleZero.Player
     /// <summary>
     /// Connects the player's WeaponController to the Fire input and to whatever's in front of
     /// them, auto-targeting the nearest tracked target whose direction from the player currently
-    /// falls within the weapon's live accuracy cone. Always aims at HitZone.Body -- resolving
-    /// exactly which zone a shot lands on from the cone's random spread is a finer-grained
-    /// targeting model than Phase 1 needs; TryFireAtZone's occlusion handling is what actually
-    /// matters here and applies the same either way. Bot AI (step 11) makes the identical
-    /// simplification for its own shots.
+    /// falls within the weapon's live accuracy cone. Which zone actually gets hit is then
+    /// resolved randomly from the cone's spread (WeaponController.TryFireAtTarget / ShotResolver),
+    /// not a fixed choice. Bot AI (step 11) uses the same targeting method for its own shots.
     /// </summary>
     public class PlayerCombat : MonoBehaviour
     {
@@ -35,7 +33,7 @@ namespace AngleZero.Player
 
             var (health, zones) = FindTargetWithinCone();
             if (health != null)
-                weapon.TryFireAtZone(health, zones, HitZone.Body, obstructionMask);
+                weapon.TryFireAtTarget(health, zones, obstructionMask);
         }
 
         private (HealthComponent, CharacterHitZones) FindTargetWithinCone()

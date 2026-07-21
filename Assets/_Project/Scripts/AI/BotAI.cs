@@ -69,7 +69,7 @@ namespace AngleZero.AI
 
             transform.position += (Vector3)(moveDir * moveSpeed * deltaTime);
 
-            weapon.TryFireAtZone(targetHealth, targetZones, HitZone.Body, obstructionMask);
+            weapon.TryFireAtTarget(targetHealth, targetZones, obstructionMask);
         }
     }
 }
