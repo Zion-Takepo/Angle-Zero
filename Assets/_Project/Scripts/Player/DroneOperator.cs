@@ -21,6 +21,11 @@ namespace AngleZero.Player
 
         public bool IsOperatingDrone => activeDrone != null && activeDrone.IsActive;
 
+        /// <summary>The currently-launched drone's transform, or null if none is active. Lets a
+        /// listener (CameraFollow) know what to follow while operating without needing its own
+        /// reference to the Drone instance, which only exists once launched at runtime.</summary>
+        public Transform ActiveDroneTransform => activeDrone != null ? activeDrone.transform : null;
+
         private void Update()
         {
             if (input != null && input.DroneActivatePressed)
