@@ -106,12 +106,26 @@ namespace AngleZero.Tests
         [Test]
         public void Engaging_FiresAtTheTarget()
         {
+            // Since Fix 1, an individual shot can land on either zone or miss entirely (resolved
+            // randomly from the cone's spread), so a single Tick() is no longer guaranteed to
+            // deal damage. Ticking repeatedly (each respecting the weapon's own cooldown) makes
+            // "the bot shoots at all while engaging" a statistical near-certainty instead.
+            //
+            // BotAI.Tick() doesn't itself advance WeaponController's cooldown -- in real play
+            // that happens via WeaponController's own Update(), which Unity calls every frame
+            // regardless of BotAI. A test driving Tick() manually has to do that step itself too,
+            // or the weapon's cooldown never elapses past the first shot.
             var (bot, targetHealth, targetZones) = MakeRig(botFacing: Vector2.right);
             targetZones.transform.position = new Vector3(10f, 0f, 0f);
+            var weaponController = ((GameObject)bot.gameObject).GetComponent<WeaponController>();
 
-            bot.Tick(0.02f);
+            for (int i = 0; i < 20 && targetHealth.CurrentHealth >= 100f; i++)
+            {
+                bot.Tick(0.02f);
+                weaponController.Tick(0.02f);
+            }
 
-            Assert.That(targetHealth.CurrentHealth, Is.LessThan(100f), "Should shoot once it detects the target.");
+            Assert.That(targetHealth.CurrentHealth, Is.LessThan(100f), "Should shoot and land at least one hit while continuously engaging.");
         }
 
         [Test]
