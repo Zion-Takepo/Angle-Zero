@@ -1453,6 +1453,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 2230790550333029144, guid: ebc01ade6d0cd0a44a173160ebf2c4d9, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1235006935}
+    - targetCorrespondingSourceObject: {fileID: 2230790550333029144, guid: ebc01ade6d0cd0a44a173160ebf2c4d9, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1235006936}
   m_SourcePrefab: {fileID: 100100000, guid: ebc01ade6d0cd0a44a173160ebf2c4d9, type: 3}
 --- !u!4 &1235006928 stripped
 Transform:
@@ -1558,6 +1561,21 @@ MonoBehaviour:
   trackedWalls:
   - {fileID: 675081428}
   interactRadius: 1.5
+--- !u!114 &1235006936
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1235006929}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 391bb0c594c88d94d936666d27fd887e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: AngleZero.Runtime::AngleZero.Combat.TracerEffect
+  displaySeconds: 0.08
+  tracerColor: {r: 1, g: 0.95, b: 0.6, a: 0.9}
+  lineWidth: 0.03
 --- !u!1 &1324774105
 GameObject:
   m_ObjectHideFlags: 0
@@ -2560,7 +2578,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 1940244279247123593, guid: 88c788289dd178f48aeda6764404a20e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1752146722}
   m_SourcePrefab: {fileID: 100100000, guid: 88c788289dd178f48aeda6764404a20e, type: 3}
 --- !u!114 &1752146720 stripped
 MonoBehaviour:
@@ -2578,6 +2599,21 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 1940244279247123593, guid: 88c788289dd178f48aeda6764404a20e, type: 3}
   m_PrefabInstance: {fileID: 1752146719}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &1752146722
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1752146721}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 391bb0c594c88d94d936666d27fd887e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: AngleZero.Runtime::AngleZero.Combat.TracerEffect
+  displaySeconds: 0.08
+  tracerColor: {r: 1, g: 0.95, b: 0.6, a: 0.9}
+  lineWidth: 0.03
 --- !u!1 &1831933211
 GameObject:
   m_ObjectHideFlags: 0

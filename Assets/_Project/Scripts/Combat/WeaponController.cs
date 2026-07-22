@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using AngleZero.Input;
 using AngleZero.Environment;
@@ -16,6 +17,12 @@ namespace AngleZero.Combat
         private AccuracyCone cone;
         private float cooldownRemaining;
         private bool triggerHeld;
+
+        /// <summary>Raised whenever a shot actually fires (cooldown/cone consumed), regardless of
+        /// hit/miss/wall-block outcome, so a purely visual listener (e.g. a tracer) can draw the
+        /// path from origin to wherever the shot stopped. Not raised when <see cref="CanFire"/>
+        /// is false (still on cooldown, or unarmed while operating the drone).</summary>
+        public event Action<Vector2, Vector2> ShotFired;
 
         /// <summary>Unarmed while operating the recon drone (spec §6.2).</summary>
         private bool CanFire => cooldownRemaining <= 0f && (droneOperator == null || !droneOperator.IsOperatingDrone);
@@ -53,6 +60,7 @@ namespace AngleZero.Combat
 
             RegisterShotFired();
             target.ApplyDamage(weapon.bodyDamage, zone);
+            ShotFired?.Invoke(transform.position, target.transform.position);
             return true;
         }
 
@@ -68,7 +76,9 @@ namespace AngleZero.Combat
 
             RegisterShotFired();
 
-            RaycastHit2D hit = LineOfSight.Raycast(transform.position, targetZones.CenterFor(zone), obstructionMask);
+            Vector2 origin = transform.position;
+            Vector2 zoneCenter = targetZones.CenterFor(zone);
+            RaycastHit2D hit = LineOfSight.Raycast(origin, zoneCenter, obstructionMask);
             if (hit.collider == null)
             {
                 target.ApplyDamage(weapon.bodyDamage, zone);
@@ -80,6 +90,7 @@ namespace AngleZero.Combat
                     wall.ApplyGunfireDamage(weapon.bodyDamage);
             }
 
+            ShotFired?.Invoke(origin, hit.collider == null ? zoneCenter : hit.point);
             return true;
         }
 
@@ -101,15 +112,23 @@ namespace AngleZero.Combat
             float coneHalfAngleAtTimeOfShot = Cone.CurrentHalfAngleDegrees;
             RegisterShotFired();
 
-            float distance = Vector2.Distance(transform.position, targetZones.BodyCenter);
+            Vector2 origin = transform.position;
+            Vector2 aimDirection = transform.right;
+            float distance = Vector2.Distance(origin, targetZones.BodyCenter);
             float rangeAdjustedConeHalfAngle = RangeFalloff.ApplyToConeHalfAngle(
                 coneHalfAngleAtTimeOfShot, distance, weapon.effectiveRangeStaticMeters);
 
-            HitZone? resolvedZone = ShotResolver.Resolve(transform.position, transform.right, rangeAdjustedConeHalfAngle, targetZones);
+            HitZone? resolvedZone = ShotResolver.Resolve(origin, aimDirection, rangeAdjustedConeHalfAngle, targetZones);
             if (resolvedZone == null)
+            {
+                // Missed both zones: draw the tracer out to the weapon's effective range rather
+                // than leaving it undrawn, so a miss is still visibly "a shot that went out".
+                ShotFired?.Invoke(origin, origin + aimDirection.normalized * weapon.effectiveRangeStaticMeters);
                 return true; // fired, missed both zones
+            }
 
-            RaycastHit2D hit = LineOfSight.Raycast(transform.position, targetZones.CenterFor(resolvedZone.Value), obstructionMask);
+            Vector2 zoneCenter = targetZones.CenterFor(resolvedZone.Value);
+            RaycastHit2D hit = LineOfSight.Raycast(origin, zoneCenter, obstructionMask);
             if (hit.collider == null)
             {
                 target.ApplyDamage(weapon.bodyDamage, resolvedZone.Value);
@@ -121,6 +140,7 @@ namespace AngleZero.Combat
                     wall.ApplyGunfireDamage(weapon.bodyDamage);
             }
 
+            ShotFired?.Invoke(origin, hit.collider == null ? zoneCenter : hit.point);
             return true;
         }
 
@@ -138,6 +158,7 @@ namespace AngleZero.Combat
 
             RegisterShotFired();
             wall.ApplyGunfireDamage(weapon.bodyDamage);
+            ShotFired?.Invoke(transform.position, wall.transform.position);
             return true;
         }
 
@@ -150,6 +171,7 @@ namespace AngleZero.Combat
 
             RegisterShotFired();
             drone.DestroyByHit();
+            ShotFired?.Invoke(transform.position, drone.transform.position);
             return true;
         }
 
