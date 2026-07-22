@@ -25,6 +25,7 @@ namespace AngleZero.Combat
         private AccuracyCone Cone => cone ??= new AccuracyCone(weapon.staticConeHalfAngleDegrees, weapon.fullMoveConeHalfAngleDegrees);
 
         public float CurrentConeHalfAngleDegrees => Cone.CurrentHalfAngleDegrees;
+        public float MaxConeHalfAngleDegrees => weapon.fullMoveConeHalfAngleDegrees;
 
         private void Update()
         {

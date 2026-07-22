@@ -17,6 +17,7 @@ namespace AngleZero.Combat
         // component construction isn't guaranteed (e.g. edit-mode tests never enter Play Mode).
         private float? currentHealth;
         public float CurrentHealth => currentHealth ??= maxHealth;
+        public float MaxHealth => maxHealth;
         public bool IsDead { get; private set; }
 
         public event Action Died;
