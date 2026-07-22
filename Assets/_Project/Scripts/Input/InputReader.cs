@@ -18,6 +18,7 @@ namespace AngleZero.Input
         private InputAction droneAction;
         private InputAction interactAction;
         private InputAction fireAction;
+        private InputAction breachItemAction;
 
         public Vector2 MoveInput { get; private set; }
         public Vector2 AimInput { get; private set; }
@@ -25,6 +26,7 @@ namespace AngleZero.Input
         public bool DroneActivatePressed { get; private set; }
         public bool InteractHeld { get; private set; }
         public bool FireHeld { get; private set; }
+        public bool BreachItemPressed { get; private set; }
 
         private void Awake()
         {
@@ -35,6 +37,7 @@ namespace AngleZero.Input
             droneAction = map.FindAction("Drone", throwIfNotFound: true);
             interactAction = map.FindAction("Interact", throwIfNotFound: true);
             fireAction = map.FindAction("Fire", throwIfNotFound: true);
+            breachItemAction = map.FindAction("BreachItem", throwIfNotFound: true);
         }
 
         private void OnEnable()
@@ -45,6 +48,7 @@ namespace AngleZero.Input
             droneAction.Enable();
             interactAction.Enable();
             fireAction.Enable();
+            breachItemAction.Enable();
         }
 
         private void OnDisable()
@@ -55,6 +59,7 @@ namespace AngleZero.Input
             droneAction.Disable();
             interactAction.Disable();
             fireAction.Disable();
+            breachItemAction.Disable();
         }
 
         private void Update()
@@ -65,6 +70,7 @@ namespace AngleZero.Input
             DroneActivatePressed = droneAction.WasPressedThisFrame();
             InteractHeld = interactAction.IsPressed();
             FireHeld = fireAction.IsPressed();
+            BreachItemPressed = breachItemAction.WasPressedThisFrame();
         }
     }
 }
