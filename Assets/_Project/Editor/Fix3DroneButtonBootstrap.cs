@@ -26,6 +26,8 @@ namespace AngleZero.EditorTools
                 return;
             }
 
+            // Destroys and rebuilds the whole button, so its Label child (Fix 8) is lost too --
+            // re-run Fix8ButtonLabelsBootstrap.AddButtonLabels afterward to restore it.
             var existing = canvas.transform.Find("DroneButton");
             if (existing != null)
                 Object.DestroyImmediate(existing.gameObject);
@@ -35,13 +37,15 @@ namespace AngleZero.EditorTools
             var buttonGo = new GameObject("DroneButton", typeof(RectTransform), typeof(Image), typeof(OnScreenButton));
             buttonGo.transform.SetParent(canvas.transform, false);
             var rect = buttonGo.GetComponent<RectTransform>();
-            rect.anchorMin = new Vector2(0.5f, 0f);
-            rect.anchorMax = new Vector2(0.5f, 0f);
+            rect.anchorMin = new Vector2(1f, 0f);
+            rect.anchorMax = new Vector2(1f, 0f);
             rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.sizeDelta = new Vector2(140f, 140f);
-            // Sits directly above the Peek button (anchor (0.5,0), pos (0,160), 140x140 ->
-            // y:[90,230]) at y:[350,490], and clear of the Fire button's x:[-300,-140] footprint.
-            rect.anchoredPosition = new Vector2(0f, 420f);
+            rect.sizeDelta = new Vector2(130f, 130f);
+            // Fix 9 (playtest finding): anchoring at screen-center-bottom (0.5, 0) read as "the
+            // middle of the screen" and got in the way of play. Re-anchored to sit beside Fire
+            // (Step 12) in a row directly above the AimStick (15px gap above its y:[60,380]
+            // footprint), on the inner side of the pair (further from the screen edge).
+            rect.anchoredPosition = new Vector2(-295f, 460f);
 
             var image = buttonGo.GetComponent<Image>();
             image.sprite = knob;

@@ -96,6 +96,8 @@ namespace AngleZero.EditorTools
                 return;
             }
 
+            // Destroys and rebuilds the whole button, so its Label child (Fix 8) is lost too --
+            // re-run Fix8ButtonLabelsBootstrap.AddButtonLabels afterward to restore it.
             var existing = canvas.transform.Find("PeekButton");
             if (existing != null)
                 Object.DestroyImmediate(existing.gameObject);
@@ -105,11 +107,15 @@ namespace AngleZero.EditorTools
             var buttonGo = new GameObject("PeekButton", typeof(RectTransform), typeof(Image), typeof(OnScreenButton));
             buttonGo.transform.SetParent(canvas.transform, false);
             var rect = buttonGo.GetComponent<RectTransform>();
-            rect.anchorMin = new Vector2(0.5f, 0f);
-            rect.anchorMax = new Vector2(0.5f, 0f);
+            rect.anchorMin = new Vector2(0f, 0f);
+            rect.anchorMax = new Vector2(0f, 0f);
             rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.sizeDelta = new Vector2(140f, 140f);
-            rect.anchoredPosition = new Vector2(0f, 160f);
+            rect.sizeDelta = new Vector2(130f, 130f);
+            // Fix 9 (playtest finding): anchoring at screen-center-bottom (0.5, 0) read as "the
+            // middle of the screen" and got in the way of play. Re-anchored to sit beside
+            // BreachItem (Fix 4) in a row directly above the MoveStick (15px gap above its
+            // y:[60,380] footprint), on the inner side of the pair (further from the screen edge).
+            rect.anchoredPosition = new Vector2(295f, 460f);
 
             var image = buttonGo.GetComponent<Image>();
             image.sprite = knob;

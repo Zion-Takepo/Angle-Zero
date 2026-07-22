@@ -40,6 +40,8 @@ namespace AngleZero.EditorTools
 
         private static void AddBreachButtonToCanvas(GameObject canvas)
         {
+            // Destroys and rebuilds the whole button, so its Label child (Fix 8) is lost too --
+            // re-run Fix8ButtonLabelsBootstrap.AddButtonLabels afterward to restore it.
             var existing = canvas.transform.Find("BreachItemButton");
             if (existing != null)
                 Object.DestroyImmediate(existing.gameObject);
@@ -52,11 +54,14 @@ namespace AngleZero.EditorTools
             rect.anchorMin = new Vector2(0f, 0f);
             rect.anchorMax = new Vector2(0f, 0f);
             rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.sizeDelta = new Vector2(140f, 140f);
-            // MoveStick (step 1) occupies roughly x:[60,380], y:[60,380] from this same
-            // bottom-left anchor -- placed directly above it, mirroring how Fire sits above
-            // the aim stick on the opposite side.
-            rect.anchoredPosition = new Vector2(220f, 480f);
+            rect.sizeDelta = new Vector2(130f, 130f);
+            // Fix 9 (playtest finding): buttons floating up around y:480+ read as "middle of the
+            // screen" and got in the way of play. MoveStick (step 1) occupies roughly
+            // x:[60,380], y:[60,380] from this same bottom-left anchor; BreachItem now sits in a
+            // row directly above it (15px gap) alongside PeekButton (Step 7), each 130-wide with
+            // a 20px gap between them, symmetric within the stick's own 320-wide footprint, on
+            // the outer side of the pair (closer to the screen edge).
+            rect.anchoredPosition = new Vector2(145f, 460f);
 
             var image = buttonGo.GetComponent<Image>();
             image.sprite = knob;
