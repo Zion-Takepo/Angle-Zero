@@ -12,8 +12,19 @@ namespace AngleZero.AI
     /// <see cref="facingDirection"/> is deliberately independent of the target's actual position:
     /// while Searching it stays fixed (wherever the bot was last facing), so a target outside the
     /// facing cone genuinely goes unnoticed instead of the bot omnisciently "aiming" at whoever's
-    /// nearby to pass its own detection check. Once Engaging, facing turns to track the target,
-    /// same as a real spotted-you reaction.
+    /// nearby to pass its own detection check. Once Engaging, facing turns to track the target --
+    /// but at a limited <see cref="facingTurnRateDegreesPerSecond"/>, not an instant snap.
+    ///
+    /// Fix (Bot AIが対象を永久追跡するバグ): an instant snap-to-target every Engaging tick was
+    /// previously used instead. Since that re-centers the facing cone on the target's exact
+    /// bearing every single frame, the angular check (Vision Shape's far-cone half-angle) could
+    /// only ever be defeated by an unrealistic single-frame teleport -- during ordinary
+    /// continuous movement the per-frame bearing change is always tiny, so facing perpetually
+    /// re-locked with negligible lag and the target could never actually leave the cone by
+    /// moving, no matter how far it drifted over time. A capped turn rate restores a genuine gap
+    /// that grows over time whenever the target's true angular speed (relative to the bot)
+    /// exceeds what the bot can turn to follow, letting §5's cone rule (and wall occlusion, which
+    /// was never affected by this bug) actually break tracking again.
     /// </summary>
     public class BotAI : MonoBehaviour
     {
@@ -29,10 +40,15 @@ namespace AngleZero.AI
         [SerializeField] private float preferredRange = 8f;
         [SerializeField] private float retreatRange = 3f;
         [SerializeField] private float moveSpeed = 4f;
+        [SerializeField] private float facingTurnRateDegreesPerSecond = 90f;
 
         [SerializeField] private Vector2 facingDirection = Vector2.right;
 
         public BotState State { get; private set; } = BotState.Searching;
+
+        /// <summary>Exposed for tests to confirm facing freezes once sight is lost, instead of
+        /// continuing to silently track the target.</summary>
+        public Vector2 FacingDirection => facingDirection;
 
         private void Update()
         {
@@ -55,7 +71,7 @@ namespace AngleZero.AI
                 return;
 
             if (toTarget.sqrMagnitude > 0.0001f)
-                facingDirection = toTarget.normalized;
+                facingDirection = RotateTowards(facingDirection, toTarget.normalized, facingTurnRateDegreesPerSecond * deltaTime);
 
             float angle = Mathf.Atan2(facingDirection.y, facingDirection.x) * Mathf.Rad2Deg;
             transform.rotation = Quaternion.Euler(0f, 0f, angle);
@@ -70,6 +86,15 @@ namespace AngleZero.AI
             transform.position += (Vector3)(moveDir * moveSpeed * deltaTime);
 
             weapon.TryFireAtTarget(targetHealth, targetZones, obstructionMask);
+        }
+
+        private static Vector2 RotateTowards(Vector2 current, Vector2 target, float maxDeltaDegrees)
+        {
+            float currentAngle = Mathf.Atan2(current.y, current.x) * Mathf.Rad2Deg;
+            float targetAngle = Mathf.Atan2(target.y, target.x) * Mathf.Rad2Deg;
+            float newAngle = Mathf.MoveTowardsAngle(currentAngle, targetAngle, maxDeltaDegrees);
+            float rad = newAngle * Mathf.Deg2Rad;
+            return new Vector2(Mathf.Cos(rad), Mathf.Sin(rad));
         }
     }
 }

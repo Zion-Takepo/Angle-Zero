@@ -71,5 +71,70 @@ namespace AngleZero.Tests
             Object.DestroyImmediate(targetGo);
             Object.DestroyImmediate(botGo);
         }
+
+        /// <summary>
+        /// Fix (Bot AIが対象を永久追跡するバグ) DoD's other half: unlike the facing-cone escape
+        /// (covered in BotAITests, EditMode), wall occlusion was never actually broken by the old
+        /// snap-to-target bug -- Physics2D.Linecast is re-evaluated fresh every tick regardless of
+        /// facing. This just confirms an already-Engaging bot correctly drops back to Searching
+        /// the moment the target steps behind a wall, not only "never detected in the first
+        /// place" (the other test above).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator AlreadyEngaged_TargetStepsBehindWall_LosesTracking()
+        {
+            int wallLayer = LayerMask.NameToLayer(PhysicsLayers.Wall);
+            LayerMask wallMask = 1 << wallLayer;
+
+            var targetGo = new GameObject("Target");
+            targetGo.transform.position = new Vector3(10f, 0f, 0f);
+            var targetHealth = targetGo.AddComponent<HealthComponent>();
+            var targetZones = targetGo.AddComponent<CharacterHitZones>();
+
+            var botGo = new GameObject("Bot");
+            var weapon = botGo.AddComponent<WeaponController>();
+            var weaponDef = ScriptableObject.CreateInstance<WeaponDefinition>();
+            weaponDef.bodyDamage = 10f;
+            weaponDef.fireInterval = 0.01f;
+            weaponDef.staticConeHalfAngleDegrees = 3f;
+            weaponDef.fullMoveConeHalfAngleDegrees = 18f;
+            weaponDef.effectiveRangeStaticMeters = 50f;
+            typeof(WeaponController).GetField("weapon", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(weapon, weaponDef);
+
+            var bot = botGo.AddComponent<BotAI>();
+            SetField(bot, "weapon", weapon);
+            SetField(bot, "targetHealth", targetHealth);
+            SetField(bot, "targetZones", targetZones);
+            SetField(bot, "obstructionMask", wallMask);
+            SetField(bot, "visionNearRadius", 4f);
+            SetField(bot, "visionFarConeHalfAngleDegrees", 50f);
+            SetField(bot, "visionFarRange", 15f);
+            // Distance (10m) stays within the hold-position band the whole test, so the bot
+            // doesn't move -- keeps the wall placement simple.
+            SetField(bot, "preferredRange", 12f);
+            SetField(bot, "retreatRange", 1f);
+            SetField(bot, "facingDirection", Vector2.right);
+
+            yield return null;
+
+            bot.Tick(0.02f);
+            Assert.That(bot.State, Is.EqualTo(BotState.Engaging), "Should engage with a clear line of sight.");
+
+            var wallGo = new GameObject("Wall");
+            wallGo.layer = wallLayer;
+            wallGo.transform.position = new Vector3(5f, 0f, 0f); // player has stepped behind cover
+            wallGo.transform.localScale = new Vector3(0.3f, 3f, 1f);
+            wallGo.AddComponent<BoxCollider2D>();
+            yield return null; // let the wall collider register
+
+            bot.Tick(0.02f);
+
+            Assert.That(bot.State, Is.EqualTo(BotState.Searching),
+                "An already-engaged bot should lose tracking the instant a wall blocks its line of sight to the target.");
+
+            Object.DestroyImmediate(wallGo);
+            Object.DestroyImmediate(targetGo);
+            Object.DestroyImmediate(botGo);
+        }
     }
 }

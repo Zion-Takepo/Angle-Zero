@@ -177,5 +177,56 @@ namespace AngleZero.Tests
 
             Assert.That(bot.State, Is.EqualTo(BotState.Searching));
         }
+
+        private static void SetTargetAngle(CharacterHitZones targetZones, float angleDegrees, float distance)
+        {
+            float rad = angleDegrees * Mathf.Deg2Rad;
+            targetZones.transform.position = new Vector3(Mathf.Cos(rad), Mathf.Sin(rad), 0f) * distance;
+        }
+
+        /// <summary>
+        /// Fix (Bot AIが対象を永久追跡するバグ) DoD: a target whose true angular speed around the
+        /// bot outruns the bot's facing turn rate should eventually escape the facing cone --
+        /// before the fix, facing snapped to the target's exact bearing every single Engaging
+        /// tick, so the far-cone check could only ever be defeated by an unrealistic
+        /// single-frame teleport (see LosingSight_ReturnsToSearching above), never by ordinary
+        /// continuous movement. Distance is held within the hold-position band (retreat 3m ..
+        /// preferred 8m) so the bot doesn't move and the angle math stays simple.
+        /// </summary>
+        [Test]
+        public void GraduallyStrafingTarget_OutrunsTurnRate_EventuallyEscapesTracking_AndFacingFreezes()
+        {
+            var (bot, _, targetZones) = MakeRig(botFacing: Vector2.right); // facingTurnRateDegreesPerSecond defaults to 90
+            const float distance = 5f;
+            const float degreesPerTick = 20f; // bot's max turn is 90 deg/s * 0.1s = 9 deg/tick -- can't keep up
+            const float deltaTime = 0.1f;
+
+            float targetAngle = 0f;
+            SetTargetAngle(targetZones, targetAngle, distance);
+            bot.Tick(deltaTime);
+            Assert.That(bot.State, Is.EqualTo(BotState.Engaging), "Should engage once aligned with the target.");
+
+            for (int i = 0; i < 4; i++)
+            {
+                targetAngle += degreesPerTick;
+                SetTargetAngle(targetZones, targetAngle, distance);
+                bot.Tick(deltaTime);
+            }
+
+            Assert.That(bot.State, Is.EqualTo(BotState.Searching),
+                "The target's angular speed (20 deg/tick) outruns the bot's turn rate (9 deg/tick): it should eventually escape the facing cone.");
+
+            Vector2 facingWhenLost = bot.FacingDirection;
+
+            // Move the target somewhere completely different and tick again -- a bot that's lost
+            // sight shouldn't keep silently tracking it.
+            SetTargetAngle(targetZones, 200f, distance);
+            bot.Tick(deltaTime);
+
+            Assert.That(bot.State, Is.EqualTo(BotState.Searching));
+            Assert.That(bot.FacingDirection.x, Is.EqualTo(facingWhenLost.x).Within(0.0001f),
+                "Facing should freeze at its last value once sight is lost, not keep silently tracking.");
+            Assert.That(bot.FacingDirection.y, Is.EqualTo(facingWhenLost.y).Within(0.0001f));
+        }
     }
 }
