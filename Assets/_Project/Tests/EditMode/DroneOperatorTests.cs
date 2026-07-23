@@ -51,5 +51,16 @@ namespace AngleZero.Tests
 
             Assert.IsTrue(op.TryActivate());
         }
+
+        [Test]
+        public void StopOperating_EndsActiveDroneWithoutRefundingRoundUse()
+        {
+            var op = MakeOperator();
+            Assert.IsTrue(op.TryActivate());
+
+            Assert.IsTrue(op.StopOperating());
+            Assert.IsFalse(op.IsOperatingDrone);
+            Assert.IsFalse(op.TryActivate(), "Manual exit must not refund the one-use-per-round skill.");
+        }
     }
 }

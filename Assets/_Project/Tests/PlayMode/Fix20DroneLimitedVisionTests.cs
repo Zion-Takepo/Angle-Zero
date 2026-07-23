@@ -1,0 +1,268 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.Reflection;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.OnScreen;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+using AngleZero.CameraControl;
+using AngleZero.Combat;
+using AngleZero.Player;
+using AngleZero.Recon;
+using AngleZero.Vision;
+
+namespace AngleZero.Tests
+{
+    /// <summary>
+    /// Fix 20: Drone operation uses a wall-occluded circular visual range equal to the Drone's
+    /// actual detection radius, while the Screen Space HUD remains outside the world fog.
+    /// </summary>
+    public class Fix20DroneLimitedVisionTests : InputTestFixture
+    {
+        private static readonly BindingFlags InstanceFlags =
+            BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
+
+        public override void TearDown()
+        {
+            UnloadScene();
+            base.TearDown();
+        }
+
+        private static void UnloadScene()
+        {
+            foreach (GameObject go in SceneManager.GetActiveScene().GetRootGameObjects())
+                Object.DestroyImmediate(go);
+        }
+
+        private static IEnumerator LoadScene()
+        {
+            SceneManager.LoadScene(0, LoadSceneMode.Single);
+            yield return null;
+            yield return null;
+        }
+
+        private static T Require<T>(string gameObjectName) where T : Component
+        {
+            GameObject go = GameObject.Find(gameObjectName);
+            Assert.That(go, Is.Not.Null, $"{gameObjectName} must exist.");
+            T component = go.GetComponent<T>();
+            Assert.That(component, Is.Not.Null, $"{gameObjectName} must have {typeof(T).Name}.");
+            return component;
+        }
+
+        private static T ReadProperty<T>(object target, string propertyName)
+        {
+            PropertyInfo property = target.GetType().GetProperty(propertyName, InstanceFlags);
+            Assert.That(property, Is.Not.Null, $"{target.GetType().Name}.{propertyName} is required by Fix 20.");
+            return (T)property.GetValue(target);
+        }
+
+        private static void AssertSameXY(Vector3 actual, Vector3 expected, string message)
+        {
+            Assert.That(actual.x, Is.EqualTo(expected.x).Within(0.01f), message);
+            Assert.That(actual.y, Is.EqualTo(expected.y).Within(0.01f), message);
+        }
+
+        private static bool IsVisible(Color? color) => color.HasValue && color.Value.a < 0.1f;
+        private static bool IsHidden(Color? color) => color.HasValue && color.Value.a > 0.5f;
+
+        [UnityTest]
+        public IEnumerator TestA_DroneOperationEnablesVisionCenteredOnDrone()
+        {
+            yield return LoadScene();
+
+            var player = GameObject.Find("Player");
+            var droneOperator = player.GetComponent<DroneOperator>();
+            var fog = Require<FogOfWarRenderer>("FogOfWar");
+
+            Assert.That(ReadProperty<bool>(fog, "IsDroneVisionActive"), Is.False);
+            Assert.That(droneOperator.TryActivate(), Is.True);
+            fog.RefreshNow();
+
+            Assert.That(ReadProperty<bool>(fog, "IsDroneVisionActive"), Is.True);
+            AssertSameXY(fog.transform.position, droneOperator.ActiveDroneTransform.position,
+                "The bright-region center must be the Drone world position.");
+        }
+
+        [UnityTest]
+        public IEnumerator TestB_VisionFollowsDroneWithoutMovingWorldObjectsOrDoubleAddingCamera()
+        {
+            yield return LoadScene();
+
+            var player = GameObject.Find("Player");
+            var droneOperator = player.GetComponent<DroneOperator>();
+            var cameraFollow = Require<CameraFollow>("Main Camera");
+            var fog = Require<FogOfWarRenderer>("FogOfWar");
+            var fixedWorldObjects = new[]
+            {
+                player.transform,
+                GameObject.Find("Bot").transform,
+                GameObject.Find("Walls_Generated").transform,
+                GameObject.Find("DestructibleWall_Generated").transform,
+                GameObject.Find("BombSite_A").transform,
+                GameObject.Find("BombSite_B").transform,
+            };
+            var originalPositions = new Dictionary<Transform, Vector3>();
+            foreach (Transform worldObject in fixedWorldObjects)
+                originalPositions.Add(worldObject, worldObject.position);
+
+            Assert.That(droneOperator.TryActivate(), Is.True);
+            droneOperator.ActiveDroneTransform.position += new Vector3(6f, -4f, 0f);
+            cameraFollow.Tick();
+            fog.RefreshNow();
+
+            AssertSameXY(fog.transform.position, droneOperator.ActiveDroneTransform.position,
+                "Fog follows the Drone exactly once in world space.");
+            AssertSameXY(Camera.main.transform.position, droneOperator.ActiveDroneTransform.position,
+                "Camera follows the same Drone world position.");
+            foreach (KeyValuePair<Transform, Vector3> entry in originalPositions)
+                Assert.That(entry.Key.position, Is.EqualTo(entry.Value),
+                    $"{entry.Key.name} world position must not move with Drone vision.");
+        }
+
+        [UnityTest]
+        public IEnumerator TestC_BrightWorldRadiusEqualsDetectionRadius_AndSurvivesCameraSizeChange()
+        {
+            yield return LoadScene();
+
+            var droneOperator = GameObject.Find("Player").GetComponent<DroneOperator>();
+            var fog = Require<FogOfWarRenderer>("FogOfWar");
+            Assert.That(droneOperator.TryActivate(), Is.True);
+            Drone drone = droneOperator.ActiveDroneTransform.GetComponent<Drone>();
+            fog.RefreshNow();
+
+            float visualRadius = ReadProperty<float>(fog, "ActiveVisionRadius");
+            float detectionRadius = ReadProperty<float>(drone, "DetectionRadius");
+            Assert.That(visualRadius, Is.EqualTo(5f).Within(0.001f));
+            Assert.That(visualRadius, Is.EqualTo(detectionRadius).Within(0.001f));
+
+            Vector2 center = drone.transform.position;
+            Assert.That(IsVisible(fog.SampleWorldPosition(center + Vector2.up * 4f)), Is.True);
+            Assert.That(IsHidden(fog.SampleWorldPosition(center + Vector2.up * 6f)), Is.True);
+
+            Camera.main.orthographicSize *= 1.5f;
+            fog.RefreshNow();
+            Assert.That(ReadProperty<float>(fog, "ActiveVisionRadius"), Is.EqualTo(visualRadius).Within(0.001f));
+            Assert.That(IsVisible(fog.SampleWorldPosition(center + Vector2.up * 4f)), Is.True);
+            Assert.That(IsHidden(fog.SampleWorldPosition(center + Vector2.up * 6f)), Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator TestD_VisualRangeMatchesDetectionAndPreservesWallOcclusion()
+        {
+            yield return LoadScene();
+
+            var droneOperator = GameObject.Find("Player").GetComponent<DroneOperator>();
+            var fog = Require<FogOfWarRenderer>("FogOfWar");
+            Assert.That(droneOperator.TryActivate(), Is.True);
+            Drone drone = droneOperator.ActiveDroneTransform.GetComponent<Drone>();
+
+            var insideGo = new GameObject("Fix20InsideTarget");
+            insideGo.transform.position = drone.transform.position + Vector3.up * 3f;
+            insideGo.AddComponent<CircleCollider2D>();
+            var inside = insideGo.AddComponent<Detectable>();
+
+            var outsideGo = new GameObject("Fix20OutsideTarget");
+            outsideGo.transform.position = drone.transform.position + Vector3.up * 6f;
+            outsideGo.AddComponent<CircleCollider2D>();
+            var outside = outsideGo.AddComponent<Detectable>();
+            yield return null;
+
+            drone.Tick(0.01f, Vector2.zero);
+            fog.RefreshNow();
+            Assert.That(drone.DetectedTargets, Has.Member(inside));
+            Assert.That(drone.DetectedTargets, Has.No.Member(outside));
+            Assert.That(IsVisible(fog.SampleWorldPosition(inside.transform.position)), Is.True);
+            Assert.That(IsHidden(fog.SampleWorldPosition(outside.transform.position)), Is.True);
+
+            int wallLayer = LayerMask.NameToLayer(PhysicsLayers.Wall);
+            var wall = new GameObject("Fix20Occluder");
+            wall.layer = wallLayer;
+            wall.transform.position = drone.transform.position + Vector3.up * 1.5f;
+            wall.transform.localScale = new Vector3(3f, 0.3f, 1f);
+            wall.AddComponent<BoxCollider2D>();
+            yield return null;
+
+            drone.Tick(0.01f, Vector2.zero);
+            fog.RefreshNow();
+            Assert.That(drone.DetectedTargets, Has.No.Member(inside));
+            Assert.That(IsHidden(fog.SampleWorldPosition(inside.transform.position)), Is.True,
+                "The visual range must use the same wall obstruction rule as detection.");
+        }
+
+        [UnityTest]
+        public IEnumerator TestE_AllOperationEndConditionsRestorePlayerVisionAndCamera()
+        {
+            yield return LoadScene();
+
+            var player = GameObject.Find("Player");
+            var droneOperator = player.GetComponent<DroneOperator>();
+            var fog = Require<FogOfWarRenderer>("FogOfWar");
+            var cameraFollow = Require<CameraFollow>("Main Camera");
+            var droneButton = GameObject.Find("DroneButton").GetComponent<OnScreenButton>();
+            Assert.That(typeof(DroneOperator).GetMethod("StopOperating", InstanceFlags), Is.Not.Null,
+                "Fix 20 requires a manual operation-end path.");
+
+            Assert.That(droneOperator.TryActivate(), Is.True);
+            droneButton.OnPointerDown(eventData: null);
+            yield return null;
+            droneButton.OnPointerUp(eventData: null);
+            yield return null;
+            yield return null;
+            AssertRestored(player.transform, droneOperator, fog, cameraFollow, "manual end");
+
+            droneOperator.ResetForNewRound();
+            Assert.That(droneOperator.TryActivate(), Is.True);
+            droneOperator.ActiveDroneTransform.GetComponent<Drone>().Tick(9f, Vector2.zero);
+            AssertRestored(player.transform, droneOperator, fog, cameraFollow, "8-second timeout");
+
+            droneOperator.ResetForNewRound();
+            Assert.That(droneOperator.TryActivate(), Is.True);
+            droneOperator.ActiveDroneTransform.GetComponent<Drone>().DestroyByHit();
+            AssertRestored(player.transform, droneOperator, fog, cameraFollow, "Drone destruction");
+
+            droneOperator.ResetForNewRound();
+            Assert.That(droneOperator.TryActivate(), Is.True);
+            player.GetComponent<HealthComponent>().ApplyDamage(999f, HitZone.Body);
+            yield return null;
+            AssertRestored(player.transform, droneOperator, fog, cameraFollow, "Player death");
+        }
+
+        [UnityTest]
+        public IEnumerator TestF_HudMinimapAndInputRemainOutsideFogAndInteractive()
+        {
+            yield return LoadScene();
+
+            Canvas canvas = Require<Canvas>("Canvas");
+            GameObject fogObject = GameObject.Find("FogOfWar");
+            GameObject minimap = GameObject.Find("Canvas").transform.Find("Minimap").gameObject;
+            var droneOperator = GameObject.Find("Player").GetComponent<DroneOperator>();
+            Assert.That(droneOperator.TryActivate(), Is.True);
+
+            Assert.That(canvas.renderMode, Is.EqualTo(RenderMode.ScreenSpaceOverlay));
+            Assert.That(fogObject.GetComponent<SpriteRenderer>(), Is.Not.Null);
+            Assert.That(fogObject.GetComponent<Graphic>(), Is.Null);
+            Assert.That(fogObject.transform.IsChildOf(canvas.transform), Is.False);
+            Assert.That(minimap.activeInHierarchy, Is.True);
+            Assert.That(GameObject.Find("DroneButton").GetComponent<Graphic>().raycastTarget, Is.True);
+        }
+
+        private static void AssertRestored(
+            Transform player,
+            DroneOperator droneOperator,
+            FogOfWarRenderer fog,
+            CameraFollow cameraFollow,
+            string condition)
+        {
+            fog.RefreshNow();
+            cameraFollow.Tick();
+            Assert.That(droneOperator.IsOperatingDrone, Is.False, condition);
+            Assert.That(ReadProperty<bool>(fog, "IsDroneVisionActive"), Is.False, condition);
+            AssertSameXY(fog.transform.position, player.position, condition);
+            AssertSameXY(cameraFollow.transform.position, player.position, condition);
+        }
+    }
+}

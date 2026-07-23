@@ -2517,6 +2517,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: AngleZero.Runtime::AngleZero.Vision.FogOfWarRenderer
   viewer: {fileID: 1235006928}
+  droneOperator: {fileID: 1235006932}
   nearRadius: 4
   farConeHalfAngleDegrees: 50
   farRange: 15

@@ -26,6 +26,7 @@ namespace AngleZero.Recon
         private bool destroyed;
 
         public bool IsActive => !destroyed && remainingTime > 0f;
+        public float DetectionRadius => lightRadius;
         public IReadOnlyList<Detectable> DetectedTargets => IsActive ? detected : EmptyList;
 
         public void Launch(InputReader steeringInputReader)
@@ -58,6 +59,12 @@ namespace AngleZero.Recon
         public void DestroyByHit()
         {
             destroyed = true;
+            EndOperation();
+        }
+
+        public void EndOperation()
+        {
+            remainingTime = 0f;
             detected.Clear();
         }
 

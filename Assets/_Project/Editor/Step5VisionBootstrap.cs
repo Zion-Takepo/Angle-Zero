@@ -2,6 +2,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using AngleZero.Combat;
+using AngleZero.Player;
 using AngleZero.Vision;
 
 namespace AngleZero.EditorTools
@@ -35,6 +36,7 @@ namespace AngleZero.EditorTools
             var fog = fogGo.AddComponent<FogOfWarRenderer>();
             var so = new SerializedObject(fog);
             so.FindProperty("viewer").objectReferenceValue = player.transform;
+            so.FindProperty("droneOperator").objectReferenceValue = player.GetComponent<DroneOperator>();
             so.FindProperty("obstructionMask").intValue = 1 << LayerMask.NameToLayer(PhysicsLayers.Wall);
             so.ApplyModifiedProperties();
 

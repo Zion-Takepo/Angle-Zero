@@ -31,6 +31,16 @@ namespace AngleZero.Tests
         }
 
         [Test]
+        public void DetectionRadius_ExposesConfiguredLightRadius()
+        {
+            var drone = MakeDrone();
+            typeof(Drone).GetField("lightRadius", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                .SetValue(drone, 5f);
+
+            Assert.That(drone.DetectionRadius, Is.EqualTo(5f));
+        }
+
+        [Test]
         public void Tick_CountsDownDuration_AndExpiresAtZero()
         {
             var drone = MakeDrone(duration: 8f);

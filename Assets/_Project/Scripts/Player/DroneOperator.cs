@@ -1,4 +1,5 @@
 using UnityEngine;
+using AngleZero.Combat;
 using AngleZero.Input;
 using AngleZero.Recon;
 
@@ -18,8 +19,10 @@ namespace AngleZero.Player
 
         private Drone activeDrone;
         private bool usedThisRound;
+        private HealthComponent health;
 
         public bool IsOperatingDrone => activeDrone != null && activeDrone.IsActive;
+        public Drone ActiveDrone => IsOperatingDrone ? activeDrone : null;
 
         /// <summary>The currently-launched drone's transform, or null if none is active. Lets a
         /// listener (CameraFollow) know what to follow while operating without needing its own
@@ -28,9 +31,22 @@ namespace AngleZero.Player
 
         private void Update()
         {
-            if (input != null && input.DroneActivatePressed)
+            if (IsOperatingDrone && Health != null && Health.IsDead)
+            {
+                StopOperating();
+                return;
+            }
+
+            if (input == null || !input.DroneActivatePressed)
+                return;
+
+            if (IsOperatingDrone)
+                StopOperating();
+            else
                 TryActivate();
         }
+
+        private HealthComponent Health => health ??= GetComponent<HealthComponent>();
 
         /// <summary>Attempts to launch the drone now. Exposed separately from Update so tests can
         /// call it directly without needing a live InputReader to drive the trigger.</summary>
@@ -45,9 +61,22 @@ namespace AngleZero.Player
             return true;
         }
 
+        /// <summary>Manual exit path for the same Drone button used to launch the one-shot skill.</summary>
+        public bool StopOperating()
+        {
+            if (!IsOperatingDrone)
+                return false;
+
+            activeDrone.EndOperation();
+            return true;
+        }
+
         /// <summary>Hook for step 10's round loop to make the drone usable again each round.</summary>
         public void ResetForNewRound()
         {
+            if (IsOperatingDrone)
+                activeDrone.EndOperation();
+
             usedThisRound = false;
             activeDrone = null;
         }

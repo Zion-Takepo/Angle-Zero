@@ -1,4 +1,5 @@
 using UnityEngine;
+using AngleZero.Player;
 
 namespace AngleZero.Vision
 {
@@ -12,6 +13,7 @@ namespace AngleZero.Vision
     public class FogOfWarRenderer : MonoBehaviour
     {
         [SerializeField] private Transform viewer;
+        [SerializeField] private DroneOperator droneOperator;
         [SerializeField] private float nearRadius = 4f;
         [SerializeField] private float farConeHalfAngleDegrees = 50f;
         [SerializeField] private float farRange = 15f;
@@ -27,6 +29,12 @@ namespace AngleZero.Vision
         private float lastStep;
 
         public Texture2D FogTexture => texture;
+        public bool IsDroneVisionActive =>
+            droneOperator != null &&
+            droneOperator.IsOperatingDrone &&
+            droneOperator.ActiveDrone != null;
+        public float ActiveVisionRadius =>
+            IsDroneVisionActive ? droneOperator.ActiveDrone.DetectionRadius : nearRadius;
 
         private void EnsureTexture()
         {
@@ -55,13 +63,17 @@ namespace AngleZero.Vision
 
         public void RefreshNow()
         {
-            if (viewer == null)
+            bool droneVisionActive = IsDroneVisionActive;
+            Transform activeViewer = droneVisionActive
+                ? droneOperator.ActiveDroneTransform
+                : viewer;
+            if (activeViewer == null)
                 return;
 
             EnsureTexture();
 
-            Vector2 viewerPos = viewer.position;
-            Vector2 aimDirection = viewer.right;
+            Vector2 viewerPos = activeViewer.position;
+            Vector2 aimDirection = activeViewer.right;
             transform.position = new Vector3(viewerPos.x, viewerPos.y, transform.position.z);
 
             lastOrigin = viewerPos - new Vector2(worldSize, worldSize) * 0.5f;
@@ -73,8 +85,23 @@ namespace AngleZero.Vision
                 for (int x = 0; x < resolution; x++)
                 {
                     Vector2 worldPos = PixelCenterToWorld(x, y);
-                    bool visible = VisionShape.IsPointVisible(
-                        viewerPos, aimDirection, worldPos, nearRadius, farConeHalfAngleDegrees, farRange, obstructionMask);
+                    bool visible = droneVisionActive
+                        ? VisionShape.IsPointVisible(
+                            viewerPos,
+                            aimDirection,
+                            worldPos,
+                            ActiveVisionRadius,
+                            0f,
+                            0f,
+                            obstructionMask)
+                        : VisionShape.IsPointVisible(
+                            viewerPos,
+                            aimDirection,
+                            worldPos,
+                            nearRadius,
+                            farConeHalfAngleDegrees,
+                            farRange,
+                            obstructionMask);
                     pixels[y * resolution + x] = visible ? visibleColor : hiddenColor;
                 }
             }
