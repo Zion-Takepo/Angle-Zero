@@ -68,6 +68,12 @@ namespace AngleZero.EditorTools
             var weaponSo = new SerializedObject(weapon);
             weaponSo.FindProperty("weapon").objectReferenceValue = weaponDef;
             weaponSo.FindProperty("input").objectReferenceValue = reader;
+            // Fix (ドローン使用時間切れで自動終了しない, investigation): this was never wired at
+            // all in any bootstrap script -- WeaponController.CanFire's drone check always saw
+            // droneOperator == null, so the player was never actually unarmed while piloting the
+            // drone (spec §6.2), in the real scene, despite DroneOperationSideEffectsTests (which
+            // wires this field itself in its own synthetic rig) appearing to prove it worked.
+            weaponSo.FindProperty("droneOperator").objectReferenceValue = player.GetComponent<DroneOperator>();
             weaponSo.ApplyModifiedProperties();
 
             var combat = player.GetComponent<PlayerCombat>();
