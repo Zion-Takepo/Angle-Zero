@@ -116,6 +116,11 @@ namespace AngleZero.EditorTools
             {
                 var sr = go.AddComponent<SpriteRenderer>();
                 sr.sprite = sprite;
+                // Match the segment's 1x1 BoxCollider2D authored footprint. In Simple mode the
+                // built-in UI sprite is only 0.16 units, so every visible remnant/hole would be
+                // 6.25x smaller than the physics geometry along each axis.
+                sr.drawMode = SpriteDrawMode.Sliced;
+                sr.size = Vector2.one;
             }
 
             var collider = go.AddComponent<BoxCollider2D>();

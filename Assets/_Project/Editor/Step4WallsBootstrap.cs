@@ -81,6 +81,11 @@ namespace AngleZero.EditorTools
             var sr = root.AddComponent<SpriteRenderer>();
             sr.sprite = panel;
             sr.color = new Color(0.45f, 0.45f, 0.5f);
+            // The built-in UI sprite is only 0.16 world units in Simple mode, while the wall
+            // collider is authored as a 1x1 unit panel and scaled per instance. Sliced mode with
+            // a 1x1 renderer size makes the visible panel use that same authored unit footprint.
+            sr.drawMode = SpriteDrawMode.Sliced;
+            sr.size = Vector2.one;
 
             var box = root.AddComponent<BoxCollider2D>();
             box.size = Vector2.one; // scaled per-instance via transform.localScale
