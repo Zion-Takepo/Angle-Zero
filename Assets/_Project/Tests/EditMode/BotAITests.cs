@@ -228,5 +228,41 @@ namespace AngleZero.Tests
                 "Facing should freeze at its last value once sight is lost, not keep silently tracking.");
             Assert.That(bot.FacingDirection.y, Is.EqualTo(facingWhenLost.y).Within(0.0001f));
         }
+
+        /// <summary>
+        /// Reload system DoD: "Bot AIも同じ制約を受ける". The reload system lives entirely in
+        /// WeaponController (shared by Player and Bot alike), so this just confirms the Bot's own
+        /// firing path (BotAI.Tick -> WeaponController.TryFireAtTarget) actually goes through it
+        /// -- not a separate reimplementation.
+        /// </summary>
+        [Test]
+        public void Bot_SubjectToSameReloadConstraint_StopsFiringWhenMagazineEmpty()
+        {
+            var (bot, targetHealth, targetZones) = MakeRig(botFacing: Vector2.right);
+            targetZones.transform.position = new Vector3(10f, 0f, 0f);
+
+            var weapon = ((GameObject)bot.gameObject).GetComponent<WeaponController>();
+            var weaponDef = MakeWeapon();
+            weaponDef.magazineSize = 2;
+            weaponDef.reloadSeconds = 5f;
+            typeof(WeaponController).GetField("weapon", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(weapon, weaponDef);
+
+            // Fire out the 2-round magazine. BotAI.Tick() doesn't itself advance the weapon's own
+            // cooldown/reload countdown (that's WeaponController.Update() in real play, per
+            // Engaging_FiresAtTheTarget above), so each shot attempt needs its own weapon.Tick().
+            for (int i = 0; i < 2; i++)
+            {
+                bot.Tick(0.02f);
+                weapon.Tick(1f);
+            }
+
+            Assert.IsTrue(weapon.IsReloading, "Bot's weapon should auto-reload once its magazine empties, same as the player's.");
+
+            float healthBeforeReloadAttempt = targetHealth.CurrentHealth;
+            bot.Tick(0.02f); // Bot tries to fire again while still reloading
+
+            Assert.That(targetHealth.CurrentHealth, Is.EqualTo(healthBeforeReloadAttempt),
+                "Bot should not be able to fire while its weapon is reloading.");
+        }
     }
 }

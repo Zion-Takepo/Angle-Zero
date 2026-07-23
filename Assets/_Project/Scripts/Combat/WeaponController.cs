@@ -17,6 +17,8 @@ namespace AngleZero.Combat
         private AccuracyCone cone;
         private float cooldownRemaining;
         private bool triggerHeld;
+        private int? roundsRemainingBacking;
+        private float reloadRemaining;
 
         /// <summary>Raised whenever a shot actually fires (cooldown/cone consumed), regardless of
         /// hit/miss/wall-block outcome, so a purely visual listener (e.g. a tracer) can draw the
@@ -24,8 +26,13 @@ namespace AngleZero.Combat
         /// is false (still on cooldown, or unarmed while operating the drone).</summary>
         public event Action<Vector2, Vector2> ShotFired;
 
-        /// <summary>Unarmed while operating the recon drone (spec §6.2).</summary>
-        private bool CanFire => cooldownRemaining <= 0f && (droneOperator == null || !droneOperator.IsOperatingDrone);
+        /// <summary>Unarmed while operating the recon drone (spec §6.2), on cooldown, or
+        /// reloading/out of ammo (magazine/reload system added post-Phase-1; see
+        /// <see cref="ReloadSystemEnabled"/>).</summary>
+        private bool CanFire => cooldownRemaining <= 0f
+            && !IsReloading
+            && (!ReloadSystemEnabled || RoundsRemaining > 0)
+            && (droneOperator == null || !droneOperator.IsOperatingDrone);
 
         // Lazily built on first use rather than in Awake: Awake's timing relative to when
         // `weapon` gets assigned isn't guaranteed (e.g. edit-mode tests never enter Play Mode).
@@ -34,18 +41,37 @@ namespace AngleZero.Combat
         public float CurrentConeHalfAngleDegrees => Cone.CurrentHalfAngleDegrees;
         public float MaxConeHalfAngleDegrees => weapon.fullMoveConeHalfAngleDegrees;
 
+        /// <summary>0 (any WeaponDefinition that predates or doesn't set magazineSize) means
+        /// unlimited ammo -- the reload system is opt-in per weapon asset, not global.</summary>
+        private bool ReloadSystemEnabled => weapon.magazineSize > 0;
+
+        private int RoundsRemaining
+        {
+            get => roundsRemainingBacking ??= weapon.magazineSize;
+            set => roundsRemainingBacking = value;
+        }
+
+        public bool IsReloading => reloadRemaining > 0f;
+
         private void Update()
         {
             Tick(Time.deltaTime);
         }
 
-        /// <summary>Advances cooldown and cone state. Exposed separately from Update so tests can
-        /// drive time deterministically instead of depending on the player loop.</summary>
+        /// <summary>Advances cooldown, cone, and reload state. Exposed separately from Update so
+        /// tests can drive time deterministically instead of depending on the player loop.</summary>
         public void Tick(float deltaTime)
         {
             float moveFraction = input != null ? input.MoveInput.magnitude : 0f;
             Cone.Tick(moveFraction, triggerHeld, deltaTime);
             cooldownRemaining = Mathf.Max(0f, cooldownRemaining - deltaTime);
+
+            if (reloadRemaining > 0f)
+            {
+                reloadRemaining = Mathf.Max(0f, reloadRemaining - deltaTime);
+                if (reloadRemaining <= 0f)
+                    RoundsRemaining = weapon.magazineSize;
+            }
         }
 
         public void SetTriggerHeld(bool held)
@@ -175,10 +201,24 @@ namespace AngleZero.Combat
             return true;
         }
 
+        /// <summary>
+        /// Auto-reload on empty (rather than a dedicated reload input) -- the Bot has no concept
+        /// of pressing a "reload" button, and giving it one just to satisfy a shared system would
+        /// mean teaching the AI a second, unrelated decision ("should I reload now?"). Automatic
+        /// reload keeps Player and Bot on the exact same rule with no extra input surface, and
+        /// matches the DoD's own wording ("発射すると自動的にリロード状態に入り").
+        /// </summary>
         private void RegisterShotFired()
         {
             cooldownRemaining = weapon.fireInterval;
             Cone.RegisterShot();
+
+            if (ReloadSystemEnabled)
+            {
+                RoundsRemaining--;
+                if (RoundsRemaining <= 0)
+                    reloadRemaining = weapon.reloadSeconds;
+            }
         }
     }
 }

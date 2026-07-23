@@ -18,3 +18,5 @@ MonoBehaviour:
   staticConeHalfAngleDegrees: 8
   fullMoveConeHalfAngleDegrees: 25
   effectiveRangeStaticMeters: 5
+  magazineSize: 6
+  reloadSeconds: 2.5
