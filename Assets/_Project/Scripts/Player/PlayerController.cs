@@ -1,4 +1,5 @@
 using UnityEngine;
+using AngleZero.Combat;
 using AngleZero.Input;
 
 namespace AngleZero.Player
@@ -16,8 +17,20 @@ namespace AngleZero.Player
         [SerializeField] private DroneOperator droneOperator;
         [SerializeField] private float droneOperatingSpeedMultiplier = 0.5f;
 
+        private HealthComponent health;
+
+        // Lazily fetched (not Awake/Start): a sibling component on the same GameObject, so
+        // GetComponent works whenever first asked regardless of Unity lifecycle timing. Null
+        // (no HealthComponent at all, e.g. some test rigs) means "no death state to check".
+        private HealthComponent Health => health ??= GetComponent<HealthComponent>();
+
         private void Update()
         {
+            // Fix (死亡時の見た目上の処理漏れ): a character at 0 HP could otherwise keep moving
+            // and turning to aim indefinitely.
+            if (Health != null && Health.IsDead)
+                return;
+
             bool operatingDrone = droneOperator != null && droneOperator.IsOperatingDrone;
             float speedMultiplier = operatingDrone ? droneOperatingSpeedMultiplier : 1f;
 

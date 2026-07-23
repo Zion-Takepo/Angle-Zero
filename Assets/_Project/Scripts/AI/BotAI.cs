@@ -50,6 +50,13 @@ namespace AngleZero.AI
         /// continuing to silently track the target.</summary>
         public Vector2 FacingDirection => facingDirection;
 
+        private HealthComponent ownHealth;
+
+        // Lazily fetched (not Awake/Start): a sibling component on the same GameObject, so
+        // GetComponent works whenever first asked regardless of Unity lifecycle timing. Null
+        // (no HealthComponent at all, e.g. some test rigs) means "no death state to check".
+        private HealthComponent OwnHealth => ownHealth ??= GetComponent<HealthComponent>();
+
         private void Update()
         {
             Tick(Time.deltaTime);
@@ -58,6 +65,11 @@ namespace AngleZero.AI
         /// <summary>Exposed separately from Update so tests can drive it deterministically.</summary>
         public void Tick(float deltaTime)
         {
+            // Fix (死亡時の見た目上の処理漏れ): a bot at 0 HP could otherwise keep chasing,
+            // turning, and firing indefinitely.
+            if (OwnHealth != null && OwnHealth.IsDead)
+                return;
+
             Vector2 toTarget = targetZones.BodyCenter - (Vector2)transform.position;
 
             bool canSee = VisionShape.IsPointVisible(

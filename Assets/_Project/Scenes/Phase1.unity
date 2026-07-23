@@ -711,6 +711,16 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 426923529}
   m_CullTransparentMesh: 1
+--- !u!212 &454271765 stripped
+SpriteRenderer:
+  m_CorrespondingSourceObject: {fileID: 1913208202929800795, guid: ebc01ade6d0cd0a44a173160ebf2c4d9, type: 3}
+  m_PrefabInstance: {fileID: 1235006927}
+  m_PrefabAsset: {fileID: 0}
+--- !u!212 &454271766 stripped
+SpriteRenderer:
+  m_CorrespondingSourceObject: {fileID: 7199839261611847159, guid: ebc01ade6d0cd0a44a173160ebf2c4d9, type: 3}
+  m_PrefabInstance: {fileID: 1235006927}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &464064401
 GameObject:
   m_ObjectHideFlags: 0
@@ -2127,6 +2137,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 2230790550333029144, guid: ebc01ade6d0cd0a44a173160ebf2c4d9, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1235006936}
+    - targetCorrespondingSourceObject: {fileID: 2230790550333029144, guid: ebc01ade6d0cd0a44a173160ebf2c4d9, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1235006937}
   m_SourcePrefab: {fileID: 100100000, guid: ebc01ade6d0cd0a44a173160ebf2c4d9, type: 3}
 --- !u!4 &1235006928 stripped
 Transform:
@@ -2248,6 +2261,22 @@ MonoBehaviour:
   displaySeconds: 0.08
   tracerColor: {r: 1, g: 0.95, b: 0.6, a: 0.9}
   lineWidth: 0.03
+--- !u!114 &1235006937
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1235006929}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 40b3bfd421cada645acbb448a9d553d3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: AngleZero.Runtime::AngleZero.Combat.DeathVisualsController
+  health: {fileID: 535153675}
+  renderersToHide:
+  - {fileID: 454271766}
+  - {fileID: 454271765}
 --- !u!1 &1308774780
 GameObject:
   m_ObjectHideFlags: 0
@@ -3450,6 +3479,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 1940244279247123593, guid: 88c788289dd178f48aeda6764404a20e, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1752146722}
+    - targetCorrespondingSourceObject: {fileID: 1940244279247123593, guid: 88c788289dd178f48aeda6764404a20e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1752146726}
   m_SourcePrefab: {fileID: 100100000, guid: 88c788289dd178f48aeda6764404a20e, type: 3}
 --- !u!114 &1752146720 stripped
 MonoBehaviour:
@@ -3487,6 +3519,32 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 6366394892919819255, guid: 88c788289dd178f48aeda6764404a20e, type: 3}
   m_PrefabInstance: {fileID: 1752146719}
   m_PrefabAsset: {fileID: 0}
+--- !u!212 &1752146724 stripped
+SpriteRenderer:
+  m_CorrespondingSourceObject: {fileID: 2825661597160522090, guid: 88c788289dd178f48aeda6764404a20e, type: 3}
+  m_PrefabInstance: {fileID: 1752146719}
+  m_PrefabAsset: {fileID: 0}
+--- !u!212 &1752146725 stripped
+SpriteRenderer:
+  m_CorrespondingSourceObject: {fileID: 6866086834990804101, guid: 88c788289dd178f48aeda6764404a20e, type: 3}
+  m_PrefabInstance: {fileID: 1752146719}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1752146726
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1752146721}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 40b3bfd421cada645acbb448a9d553d3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: AngleZero.Runtime::AngleZero.Combat.DeathVisualsController
+  health: {fileID: 1752146720}
+  renderersToHide:
+  - {fileID: 1752146725}
+  - {fileID: 1752146724}
 --- !u!1 &1831933211
 GameObject:
   m_ObjectHideFlags: 0

@@ -19,6 +19,7 @@ namespace AngleZero.Combat
         private bool triggerHeld;
         private int? roundsRemainingBacking;
         private float reloadRemaining;
+        private HealthComponent ownerHealth;
 
         /// <summary>Raised whenever a shot actually fires (cooldown/cone consumed), regardless of
         /// hit/miss/wall-block outcome, so a purely visual listener (e.g. a tracer) can draw the
@@ -26,13 +27,21 @@ namespace AngleZero.Combat
         /// is false (still on cooldown, or unarmed while operating the drone).</summary>
         public event Action<Vector2, Vector2> ShotFired;
 
-        /// <summary>Unarmed while operating the recon drone (spec §6.2), on cooldown, or
+        // Lazily fetched (not Awake/Start): same reasoning as Cone below -- a sibling component
+        // on the same GameObject, so GetComponent works whenever first asked regardless of Unity
+        // lifecycle timing. Null (no HealthComponent on this GameObject at all, e.g. many test
+        // rigs) simply means "this shooter has no death state to check".
+        private HealthComponent OwnerHealth => ownerHealth ??= GetComponent<HealthComponent>();
+
+        /// <summary>Unarmed while operating the recon drone (spec §6.2), on cooldown,
         /// reloading/out of ammo (magazine/reload system added post-Phase-1; see
-        /// <see cref="ReloadSystemEnabled"/>).</summary>
+        /// <see cref="ReloadSystemEnabled"/>), or dead (fix: a character at 0 HP could otherwise
+        /// keep firing).</summary>
         private bool CanFire => cooldownRemaining <= 0f
             && !IsReloading
             && (!ReloadSystemEnabled || RoundsRemaining > 0)
-            && (droneOperator == null || !droneOperator.IsOperatingDrone);
+            && (droneOperator == null || !droneOperator.IsOperatingDrone)
+            && (OwnerHealth == null || !OwnerHealth.IsDead);
 
         // Lazily built on first use rather than in Awake: Awake's timing relative to when
         // `weapon` gets assigned isn't guaranteed (e.g. edit-mode tests never enter Play Mode).

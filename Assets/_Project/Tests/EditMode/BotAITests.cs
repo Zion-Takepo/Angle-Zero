@@ -264,5 +264,29 @@ namespace AngleZero.Tests
             Assert.That(targetHealth.CurrentHealth, Is.EqualTo(healthBeforeReloadAttempt),
                 "Bot should not be able to fire while its weapon is reloading.");
         }
+
+        /// <summary>
+        /// Fix (死亡時の見た目上の処理漏れ) DoD: a dead Bot must not keep chasing/turning/firing.
+        /// MakeRig doesn't attach a HealthComponent to the bot itself (only to its target), so
+        /// this test wires one on directly to exercise BotAI's own IsDead check.
+        /// </summary>
+        [Test]
+        public void DeadBot_StopsActing_NeitherMovingNorFiring()
+        {
+            var (bot, targetHealth, targetZones) = MakeRig(botFacing: Vector2.right);
+            targetZones.transform.position = new Vector3(10f, 0f, 0f); // beyond preferred range -> would approach
+
+            var botHealth = bot.gameObject.AddComponent<HealthComponent>();
+            botHealth.ApplyDamage(999f, HitZone.Body);
+            Assert.IsTrue(botHealth.IsDead);
+
+            Vector3 positionBefore = bot.transform.position;
+            float targetHealthBefore = targetHealth.CurrentHealth;
+
+            bot.Tick(0.1f);
+
+            Assert.That(bot.transform.position, Is.EqualTo(positionBefore), "A dead bot should not move.");
+            Assert.That(targetHealth.CurrentHealth, Is.EqualTo(targetHealthBefore), "A dead bot should not fire.");
+        }
     }
 }
