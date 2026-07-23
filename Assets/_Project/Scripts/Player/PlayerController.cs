@@ -12,7 +12,9 @@ namespace AngleZero.Player
     {
         [SerializeField] private InputReader input;
         [SerializeField] private float moveSpeed = 4f;
-        [SerializeField] private float collisionRadius = 0.4f;
+        // With Physics2D's 0.01 m contact offset, the effective movement radius matches
+        // the 0.16 m placeholder body radius. Combat HitZones remain independent.
+        [SerializeField] private float collisionRadius = 0.15f;
         [SerializeField] private LayerMask blockingMask;
         [SerializeField] private DroneOperator droneOperator;
 

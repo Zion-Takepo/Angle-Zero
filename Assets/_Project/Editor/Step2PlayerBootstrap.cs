@@ -72,7 +72,8 @@ namespace AngleZero.EditorTools
             headSr.sprite = knob;
             headSr.color = new Color(1f, 1f, 1f);
             headSr.sortingOrder = 1;
-            head.transform.localPosition = new Vector3(0.35f, 0f, 0f);
+            // Keep the facing indicator inside the body's movement footprint.
+            head.transform.localPosition = new Vector3(0.07f, 0f, 0f);
             head.transform.localScale = Vector3.one * 0.3f;
 
             root.AddComponent<PlayerController>();
