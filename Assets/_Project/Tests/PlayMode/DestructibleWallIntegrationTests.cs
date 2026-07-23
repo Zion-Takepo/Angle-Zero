@@ -10,8 +10,14 @@ namespace AngleZero.Tests
 {
     /// <summary>
     /// Step 6 DoD, end to end: gunfire through WeaponController progressively damages a real
-    /// DestructibleWall in the scene's physics world, and the wall's two colliders gate
+    /// DestructibleWall in the scene's physics world, and the wall's two collider pairs gate
     /// bullets vs. movement independently as it advances.
+    ///
+    /// Fix (壁の見た目と当たり判定の不一致) DoD: verified with real Physics2D queries against a
+    /// real wall -- a Linecast aimed at the gap actually passes, the same Linecast aimed at the
+    /// still-solid remnant at either end is still blocked, and this tracks the wall's own visible
+    /// geometry (the segments this test wires up double as the wall's SpriteRenderer, same as the
+    /// real prefab), not just an internal fraction number.
     /// </summary>
     public class DestructibleWallIntegrationTests
     {
@@ -28,6 +34,40 @@ namespace AngleZero.Tests
             w.fullMoveConeHalfAngleDegrees = 18f;
             w.effectiveRangeStaticMeters = 12f;
             return w;
+        }
+
+        private static DestructibleWall MakeWall(int wallLayer, int wallBlockingLayer, Vector3 position, Vector3 scale, float damageToAdvance = 150f)
+        {
+            var root = new GameObject("Wall");
+            root.transform.position = position;
+            root.transform.localScale = scale;
+
+            var occlusionA = MakeSegment(root.transform, "OcclusionA", wallLayer, withSprite: true);
+            var occlusionB = MakeSegment(root.transform, "OcclusionB", wallLayer, withSprite: true);
+            var blockingA = MakeSegment(root.transform, "BlockingA", wallBlockingLayer, withSprite: false);
+            var blockingB = MakeSegment(root.transform, "BlockingB", wallBlockingLayer, withSprite: false);
+
+            var wall = root.AddComponent<DestructibleWall>();
+            typeof(DestructibleWall).GetField("occlusionColliderA", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(wall, occlusionA);
+            typeof(DestructibleWall).GetField("occlusionColliderB", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(wall, occlusionB);
+            typeof(DestructibleWall).GetField("blockingColliderA", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(wall, blockingA);
+            typeof(DestructibleWall).GetField("blockingColliderB", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(wall, blockingB);
+            typeof(DestructibleWall).GetField("damageToAdvance", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(wall, damageToAdvance);
+            wall.InitializeGeometry();
+
+            return wall;
+        }
+
+        private static BoxCollider2D MakeSegment(Transform parent, string name, int layer, bool withSprite)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.layer = layer;
+            if (withSprite)
+                go.AddComponent<SpriteRenderer>();
+            var collider = go.AddComponent<BoxCollider2D>();
+            collider.size = Vector2.one; // a SpriteRenderer with no sprite assigned can otherwise auto-fit this to zero
+            return collider;
         }
 
         [UnityTest]
@@ -50,23 +90,7 @@ namespace AngleZero.Tests
             var health = targetGo.AddComponent<HealthComponent>();
             var zones = targetGo.AddComponent<CharacterHitZones>();
 
-            var wallGo = new GameObject("Wall");
-            var occlusionGo = new GameObject("Occlusion");
-            occlusionGo.transform.SetParent(wallGo.transform, false);
-            occlusionGo.layer = wallLayer;
-            var occlusionCollider = occlusionGo.AddComponent<BoxCollider2D>();
-            var blockingGo = new GameObject("Blocking");
-            blockingGo.transform.SetParent(wallGo.transform, false);
-            blockingGo.layer = wallBlockingLayer;
-            var blockingCollider = blockingGo.AddComponent<BoxCollider2D>();
-
-            wallGo.transform.position = Vector3.zero;
-            wallGo.transform.localScale = new Vector3(0.3f, 3f, 1f);
-
-            var wall = wallGo.AddComponent<DestructibleWall>();
-            typeof(DestructibleWall).GetField("occlusionCollider", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(wall, occlusionCollider);
-            typeof(DestructibleWall).GetField("blockingCollider", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(wall, blockingCollider);
-            typeof(DestructibleWall).GetField("damageToAdvance", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(wall, 150f);
+            var wall = MakeWall(wallLayer, wallBlockingLayer, Vector3.zero, new Vector3(0.3f, 3f, 1f));
 
             yield return null; // let colliders register with the physics world
 
@@ -107,7 +131,45 @@ namespace AngleZero.Tests
 
             Object.DestroyImmediate(shooterGo);
             Object.DestroyImmediate(targetGo);
-            Object.DestroyImmediate(wallGo);
+            Object.DestroyImmediate(wall.gameObject);
+        }
+
+        [UnityTest]
+        public IEnumerator VisualGapMatchesLinecastPassage_AtEachStage()
+        {
+            int wallLayer = LayerMask.NameToLayer(PhysicsLayers.Wall);
+            LayerMask wallMask = 1 << wallLayer;
+
+            // Vertical wall, 3m tall, centered at the origin -- long axis is Y.
+            var wall = MakeWall(wallLayer, LayerMask.NameToLayer(PhysicsLayers.WallBlocking), Vector3.zero, new Vector3(0.3f, 3f, 1f));
+            yield return null;
+
+            Vector2 from = new Vector2(-5f, 0f);
+
+            // Intact: nowhere along the wall's height should a shot get through.
+            AssertBlocked(from, 0f, wallMask, true, "Intact: center should be blocked.");
+            AssertBlocked(from, 1.4f, wallMask, true, "Intact: near the top edge should also be blocked.");
+
+            wall.ApplyBreachItem(); // -> SmallHole (gap fraction 0.5 of the 3m height -> +/-0.75m open)
+            yield return null;
+
+            AssertBlocked(from, 0f, wallMask, false, "Small hole: the gap at the center should let a shot through.");
+            AssertBlocked(from, 1.4f, wallMask, true, "Small hole: the remaining solid corner near the top edge should still block a shot.");
+
+            wall.ApplyBreachItem(); // -> LargeHole (gap fraction 0.85 -> +/-1.275m open)
+            yield return null;
+
+            AssertBlocked(from, 1.0f, wallMask, false, "Large hole: the now-larger gap should let a shot through further out than small hole did.");
+            AssertBlocked(from, 1.4f, wallMask, true, "Large hole: a sliver of solid wall should still remain right at the very edge.");
+
+            Object.DestroyImmediate(wall.gameObject);
+        }
+
+        private static void AssertBlocked(Vector2 from, float toY, LayerMask wallMask, bool expectBlocked, string message)
+        {
+            Vector2 to = new Vector2(5f, toY);
+            RaycastHit2D hit = Physics2D.Linecast(new Vector2(from.x, toY), to, wallMask);
+            Assert.That(hit.collider != null, Is.EqualTo(expectBlocked), message);
         }
     }
 }

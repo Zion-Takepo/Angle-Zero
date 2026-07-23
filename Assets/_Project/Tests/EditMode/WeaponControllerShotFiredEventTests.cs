@@ -83,12 +83,11 @@ namespace AngleZero.Tests
 
             var wallGo = new GameObject("Wall");
             wallGo.transform.position = new Vector3(3f, 0f, 0f);
-            var occlusion = new GameObject("Occlusion").AddComponent<BoxCollider2D>();
-            var blocking = new GameObject("Blocking").AddComponent<BoxCollider2D>();
+            // No collider segments wired -- irrelevant here (a single small dose of damage never
+            // reaches the default damageToAdvance threshold, so RefreshCollidersAndVisual never
+            // runs); only ShotFired's reported origin/end and ApplyGunfireDamage not throwing
+            // matter for this test.
             var wall = wallGo.AddComponent<DestructibleWall>();
-            typeof(DestructibleWall).GetField("occlusionCollider", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(wall, occlusion);
-            typeof(DestructibleWall).GetField("blockingCollider", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(wall, blocking);
-            typeof(DestructibleWall).GetField("spriteRenderer", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(wall, wallGo.AddComponent<SpriteRenderer>());
 
             Vector2? firedEnd = null;
             weaponController.ShotFired += (origin, end) => { firedEnd = end; };

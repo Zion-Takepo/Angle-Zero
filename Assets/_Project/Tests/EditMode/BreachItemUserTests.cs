@@ -14,17 +14,12 @@ namespace AngleZero.Tests
 
         private static DestructibleWall MakeWall(Vector3 position)
         {
-            var occlusion = new GameObject("Occlusion").AddComponent<BoxCollider2D>();
-            var blocking = new GameObject("Blocking").AddComponent<BoxCollider2D>();
+            // No collider segments wired -- this suite only exercises State transitions via
+            // ApplyBreachItem, which don't need real collider geometry to be meaningful (that's
+            // covered by DestructibleWallTests/DestructibleWallIntegrationTests).
             var wallGo = new GameObject("Wall");
             wallGo.transform.position = position;
-            var sr = wallGo.AddComponent<SpriteRenderer>();
-
-            var wall = wallGo.AddComponent<DestructibleWall>();
-            typeof(DestructibleWall).GetField("occlusionCollider", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(wall, occlusion);
-            typeof(DestructibleWall).GetField("blockingCollider", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(wall, blocking);
-            typeof(DestructibleWall).GetField("spriteRenderer", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(wall, sr);
-            return wall;
+            return wallGo.AddComponent<DestructibleWall>();
         }
 
         private static BreachItemUser MakeUser(DestructibleWall[] walls, float interactRadius = 1.5f)

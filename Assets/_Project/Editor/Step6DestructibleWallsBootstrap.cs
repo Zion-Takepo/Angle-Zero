@@ -35,6 +35,7 @@ namespace AngleZero.EditorTools
             instance.name = "DestructibleWall_Generated";
             instance.transform.position = new Vector3(-2f, 0f, 0f);
             instance.transform.localScale = new Vector3(0.3f, 3f, 1f);
+            instance.GetComponent<DestructibleWall>().InitializeGeometry();
 
             WireUpPlayerBlockingMask();
 
@@ -81,31 +82,49 @@ namespace AngleZero.EditorTools
             Sprite panel = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
 
             var root = new GameObject("DestructibleWall");
-            var sr = root.AddComponent<SpriteRenderer>();
-            sr.sprite = panel;
 
-            var occlusionGo = new GameObject("OcclusionCollider");
-            occlusionGo.transform.SetParent(root.transform, false);
-            occlusionGo.layer = LayerMask.NameToLayer(PhysicsLayers.Wall);
-            var occlusionCollider = occlusionGo.AddComponent<BoxCollider2D>();
-            occlusionCollider.size = Vector2.one;
+            // Occlusion segments double as the wall's own visible SpriteRenderer -- what you see
+            // is exactly what blocks a Physics2D.Linecast, by construction (see DestructibleWall's
+            // own doc comment). Each starts covering half the wall's long-axis extent; together
+            // they reconstruct a seamless full-length wall with no gap (State.Intact).
+            var occlusionA = CreateSegment(root.transform, "OcclusionA", LayerMask.NameToLayer(PhysicsLayers.Wall), panel);
+            var occlusionB = CreateSegment(root.transform, "OcclusionB", LayerMask.NameToLayer(PhysicsLayers.Wall), panel);
 
-            var blockingGo = new GameObject("BlockingCollider");
-            blockingGo.transform.SetParent(root.transform, false);
-            blockingGo.layer = LayerMask.NameToLayer(WallBlockingLayerName);
-            var blockingCollider = blockingGo.AddComponent<BoxCollider2D>();
-            blockingCollider.size = Vector2.one;
+            var blockingA = CreateSegment(root.transform, "BlockingA", LayerMask.NameToLayer(WallBlockingLayerName), sprite: null);
+            var blockingB = CreateSegment(root.transform, "BlockingB", LayerMask.NameToLayer(WallBlockingLayerName), sprite: null);
 
             var wall = root.AddComponent<DestructibleWall>();
             var so = new SerializedObject(wall);
-            so.FindProperty("occlusionCollider").objectReferenceValue = occlusionCollider;
-            so.FindProperty("blockingCollider").objectReferenceValue = blockingCollider;
-            so.FindProperty("spriteRenderer").objectReferenceValue = sr;
+            so.FindProperty("occlusionColliderA").objectReferenceValue = occlusionA;
+            so.FindProperty("occlusionColliderB").objectReferenceValue = occlusionB;
+            so.FindProperty("blockingColliderA").objectReferenceValue = blockingA;
+            so.FindProperty("blockingColliderB").objectReferenceValue = blockingB;
             so.ApplyModifiedProperties();
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, DestructibleWallPrefabPath);
             Object.DestroyImmediate(root);
             return prefab;
+        }
+
+        private static BoxCollider2D CreateSegment(Transform parent, string name, int layer, Sprite sprite)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.layer = layer;
+
+            if (sprite != null)
+            {
+                var sr = go.AddComponent<SpriteRenderer>();
+                sr.sprite = sprite;
+            }
+
+            var collider = go.AddComponent<BoxCollider2D>();
+            collider.size = Vector2.one;
+            // Starts as the "left/bottom half" (A) or "right/top half" (B) of the wall -- set to
+            // its actual per-state size/position by DestructibleWall.ApplyGap once instantiated
+            // (Intact's own 50/50-no-gap split matches this default anyway).
+            go.transform.localScale = new Vector3(0.5f, 0.5f, 1f);
+            return collider;
         }
 
         private static void WireUpPlayerBlockingMask()
