@@ -12,7 +12,8 @@ using AngleZero.Recon;
 namespace AngleZero.Tests
 {
     /// <summary>
-    /// Step 8 DoD support: operating the drone unarms and slows the player's own body (spec §6.2).
+    /// Fix18 follow-up: operating the drone gives Move input exclusively to the Drone, leaving
+    /// the player's body stationary and unarmed.
     /// </summary>
     public class DroneOperationSideEffectsTests : InputTestFixture
     {
@@ -20,7 +21,7 @@ namespace AngleZero.Tests
             typeof(T).GetField(name, BindingFlags.NonPublic | BindingFlags.Instance).SetValue(target, value);
 
         [UnityTest]
-        public IEnumerator OperatingDrone_HalvesMoveSpeed_AndBlocksWeaponFire()
+        public IEnumerator OperatingDrone_KeepsPlayerStationary_AndBlocksWeaponFire()
         {
             var gamepad = InputSystem.AddDevice<Gamepad>();
 
@@ -49,7 +50,6 @@ namespace AngleZero.Tests
 
             SetField(playerController, "input", reader);
             SetField(playerController, "droneOperator", droneOperator);
-            SetField(playerController, "droneOperatingSpeedMultiplier", 0.5f);
             SetField(droneOperator, "input", reader);
             SetField(droneOperator, "dronePrefab", droneTemplate);
 
@@ -81,16 +81,14 @@ namespace AngleZero.Tests
             weaponController.Tick(0.02f);
             Assert.IsFalse(weaponController.TryFireAt(targetHealth, HitZone.Body), "Should be unarmed while operating the drone.");
 
-            // While operating: body moves at reduced speed. Measured over the same number of
-            // frames as the baseline above, so this is an apples-to-apples speed comparison
-            // rather than just "less distance because fewer frames passed."
+            // While operating: Move input belongs to the Drone and the body remains stationary.
             Vector3 beforeMove = playerGo.transform.position;
             Set(gamepad.leftStick, new Vector2(1f, 0f));
             yield return null;
             yield return null;
             float operatingDelta = playerGo.transform.position.x - beforeMove.x;
-            Assert.That(operatingDelta, Is.GreaterThan(0f).And.LessThan(baselineDelta),
-                "Body should still be able to move while operating the drone, just slower.");
+            Assert.That(operatingDelta, Is.EqualTo(0f).Within(0.0001f),
+                "Player body must remain stationary while Move input steers the Drone.");
 
             Object.DestroyImmediate(readerGo);
             Object.DestroyImmediate(playerGo);

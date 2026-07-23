@@ -37,7 +37,8 @@ namespace AngleZero.Recon
 
         private void Update()
         {
-            Vector2 steer = steeringInput != null ? steeringInput.AimInput : Vector2.zero;
+            // Fix18 follow-up: MoveStick owns Drone steering during operation.
+            Vector2 steer = steeringInput != null ? steeringInput.MoveInput : Vector2.zero;
             Tick(Time.deltaTime, steer);
         }
 

@@ -150,7 +150,6 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 768
   droneOperator: {fileID: 1343877772339941959}
-  droneOperatingSpeedMultiplier: 0.5
 --- !u!114 &3978848720396293632
 MonoBehaviour:
   m_ObjectHideFlags: 0

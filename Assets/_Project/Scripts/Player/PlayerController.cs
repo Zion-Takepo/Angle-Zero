@@ -15,7 +15,6 @@ namespace AngleZero.Player
         [SerializeField] private float collisionRadius = 0.4f;
         [SerializeField] private LayerMask blockingMask;
         [SerializeField] private DroneOperator droneOperator;
-        [SerializeField] private float droneOperatingSpeedMultiplier = 0.5f;
 
         private HealthComponent health;
 
@@ -32,18 +31,17 @@ namespace AngleZero.Player
                 return;
 
             bool operatingDrone = droneOperator != null && droneOperator.IsOperatingDrone;
-            float speedMultiplier = operatingDrone ? droneOperatingSpeedMultiplier : 1f;
+            // Fix18 follow-up: MoveStick belongs exclusively to the Drone during operation.
+            // Applying it to the Player made the following camera look inverted and could move
+            // the real Player body into Bot vision and fire.
+            if (operatingDrone)
+                return;
 
             Vector2 move = input.MoveInput;
-            Vector3 targetPosition = transform.position + (Vector3)(move * moveSpeed * speedMultiplier * Time.deltaTime);
+            Vector3 targetPosition = transform.position + (Vector3)(move * moveSpeed * Time.deltaTime);
 
             if (Physics2D.OverlapCircle(targetPosition, collisionRadius, blockingMask) == null)
                 transform.position = targetPosition;
-
-            // While operating the drone the aim stick steers it instead (spec §6.1), so facing
-            // holds at its last direction rather than following that repurposed input.
-            if (operatingDrone)
-                return;
 
             Vector2 aim = input.AimInput;
             if (aim.sqrMagnitude > 0.0001f)

@@ -13,13 +13,18 @@ using AngleZero.Recon;
 namespace AngleZero.Tests
 {
     /// <summary>
-    /// Fix18 investigation: the apparent "whole stage moves with the drone" is expected
-    /// camera-relative scrolling. This real-scene test proves that only the Drone and Main Camera
-    /// change world coordinates while representative world roots/objects remain fixed.
+    /// Fix18 follow-up: camera-relative scrolling must only change the Drone and Main Camera
+    /// world coordinates. Representative world roots/objects and the Player remain fixed.
     /// </summary>
     public class Fix18DroneWorldSeparationTests : InputTestFixture
     {
         private const float PositionTolerance = 0.001f;
+
+        public override void TearDown()
+        {
+            UnloadScene();
+            base.TearDown();
+        }
 
         private static void UnloadScene()
         {
@@ -105,16 +110,16 @@ namespace AngleZero.Tests
             Vector3 fixedWallWorldBefore = fixedWall.position;
             Vector3 fixedWallViewportBefore = camera.WorldToViewportPoint(fixedWallWorldBefore);
 
-            Set(gamepad.rightStick, Vector2.right);
-            for (int i = 0; i < 10; i++)
+            Set(gamepad.leftStick, Vector2.right);
+            for (int i = 0; i < 20; i++)
                 yield return null;
-            Set(gamepad.rightStick, Vector2.zero);
+            Set(gamepad.leftStick, Vector2.zero);
             yield return null;
 
             Vector3 droneDelta = drone.position - droneBefore;
             Vector3 cameraDelta = cameraObject.transform.position - cameraBefore;
             Assert.That(droneDelta.x, Is.GreaterThan(0.01f),
-                "Aim-stick steering must move the Drone in world space.");
+                "Move-stick steering must move the Drone in world space.");
             Assert.That(droneDelta.y, Is.EqualTo(0f).Within(PositionTolerance));
             Assert.That(cameraDelta.x, Is.EqualTo(droneDelta.x).Within(PositionTolerance));
             Assert.That(cameraDelta.y, Is.EqualTo(droneDelta.y).Within(PositionTolerance),
