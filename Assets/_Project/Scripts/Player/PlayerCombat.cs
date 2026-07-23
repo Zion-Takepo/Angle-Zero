@@ -5,12 +5,10 @@ using AngleZero.Input;
 namespace AngleZero.Player
 {
     /// <summary>
-    /// Connects the player's WeaponController to the Fire input and to whatever's roughly in
-    /// front of them, auto-targeting the nearest tracked target within
-    /// <see cref="targetAcquisitionHalfAngleDegrees"/> of the player's aim direction. Which zone
-    /// actually gets hit (if any) is then resolved randomly from the weapon's own accuracy cone
-    /// spread (WeaponController.TryFireAtTarget / ShotResolver), not a fixed choice. Bot AI
-    /// (step 11) fires unconditionally while engaging, letting the same cone resolve its outcome.
+    /// Connects the player's WeaponController to the Fire input. A tracked target roughly in
+    /// front of the player can participate in hit-zone resolution; otherwise the shot still
+    /// travels along the player's current facing direction and can hit a wall. Target presence
+    /// never decides whether the trigger itself fires.
     ///
     /// Fix (プレイヤーのトレーサー不具合): this used to gate target acquisition on
     /// weapon.CurrentConeHalfAngleDegrees -- the weapon's live *accuracy* cone, which starts as
@@ -48,7 +46,12 @@ namespace AngleZero.Player
 
             var (health, zones) = FindAcquirableTarget();
             if (health != null)
+            {
                 weapon.TryFireAtTarget(health, zones, obstructionMask);
+                return;
+            }
+
+            weapon.TryFireInDirection(transform.right, obstructionMask);
         }
 
         private (HealthComponent, CharacterHitZones) FindAcquirableTarget()

@@ -180,6 +180,37 @@ namespace AngleZero.Combat
         }
 
         /// <summary>
+        /// Fires without requiring a target. This is the normal player path when no tracked
+        /// target intersects the current aim: the trigger/cooldown/ammo still advance, walls
+        /// still stop and receive the shot, and visual listeners receive the actual wall hit or
+        /// effective-range endpoint. Enemy presence is deliberately irrelevant to this path.
+        /// </summary>
+        public bool TryFireInDirection(Vector2 aimDirection, LayerMask obstructionMask)
+        {
+            if (!CanFire)
+                return false;
+
+            if (aimDirection.sqrMagnitude < 0.0001f)
+                aimDirection = transform.right;
+            aimDirection.Normalize();
+
+            RegisterShotFired();
+
+            Vector2 origin = transform.position;
+            Vector2 rangeEnd = origin + aimDirection * weapon.effectiveRangeStaticMeters;
+            RaycastHit2D hit = LineOfSight.Raycast(origin, rangeEnd, obstructionMask);
+            if (hit.collider != null)
+            {
+                var wall = hit.collider.GetComponentInParent<DestructibleWall>();
+                if (wall != null)
+                    wall.ApplyGunfireDamage(weapon.bodyDamage);
+            }
+
+            ShotFired?.Invoke(origin, hit.collider == null ? rangeEnd : hit.point);
+            return true;
+        }
+
+        /// <summary>
         /// Direct "shoot the wall itself" action (spec §4.3's normal-gunfire-accumulates-damage
         /// path), independent of any target. Needed because once a wall reaches SmallHole its
         /// occlusion collider stops appearing in <see cref="TryFireAtZone"/>'s raycast at all --
