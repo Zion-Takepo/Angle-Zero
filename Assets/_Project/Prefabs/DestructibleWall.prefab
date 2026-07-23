@@ -227,6 +227,7 @@ GameObject:
   m_Component:
   - component: {fileID: 923072189602261978}
   - component: {fileID: 505254842954492827}
+  - component: {fileID: 8949681491107418223}
   m_Layer: 0
   m_Name: DestructibleWall
   m_TagString: Untagged
@@ -273,6 +274,19 @@ MonoBehaviour:
   intactColor: {r: 0.45, g: 0.45, b: 0.5, a: 1}
   smallHoleColor: {r: 0.6, g: 0.5, b: 0.25, a: 1}
   largeHoleColor: {r: 0.25, g: 0.2, b: 0.15, a: 1}
+--- !u!114 &8949681491107418223
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5891100900628667373}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6742545c85fcd344184def0dd609468a, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: AngleZero.Runtime::AngleZero.UI.MinimapStageElement
+  geometryRenderers: []
 --- !u!1 &6190005163530076045
 GameObject:
   m_ObjectHideFlags: 0

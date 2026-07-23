@@ -39,7 +39,7 @@ namespace AngleZero.EditorTools
             RepositionExistingBars(canvas);
             AddPlayerName(canvas);
             AddSettingsAndVolumeIcons(canvas);
-            AddMinimap(canvas, player, bot);
+            AddMinimap(canvas, player);
             AddRoundTimer(canvas, matchManagerGo.GetComponent<MatchManager>());
             AddSurvivorCount(canvas, player.GetComponent<HealthComponent>(), bot.GetComponent<HealthComponent>());
 
@@ -132,9 +132,9 @@ namespace AngleZero.EditorTools
             image.raycastTarget = false;
         }
 
-        /// <summary>§18.1 top-right minimap: a linear-projection placeholder (MinimapUI), not a
-        /// rendered top-down camera view.</summary>
-        private static void AddMinimap(GameObject canvas, GameObject player, GameObject bot)
+        /// <summary>§18.1 top-right minimap. Fix 19 limits permanent information to the local
+        /// Player plus stage structure and shares projection bounds with MapLayoutCatalog.</summary>
+        internal static void AddMinimap(GameObject canvas, GameObject player)
         {
             var existing = canvas.transform.Find("Minimap");
             if (existing != null)
@@ -153,21 +153,25 @@ namespace AngleZero.EditorTools
             panelImage.color = new Color(0f, 0f, 0f, 0.55f);
             panelImage.raycastTarget = false;
 
-            RectTransform playerMarker = BuildMarker(panelGo.transform, "PlayerMarker", new Color(0.25f, 0.6f, 1f));
-            RectTransform botMarker = BuildMarker(panelGo.transform, "BotMarker", new Color(1f, 0.35f, 0.3f));
+            var stageGeometryGo = new GameObject("StageGeometry", typeof(RectTransform));
+            stageGeometryGo.transform.SetParent(panelGo.transform, false);
+            var stageGeometryRect = stageGeometryGo.GetComponent<RectTransform>();
+            stageGeometryRect.anchorMin = Vector2.zero;
+            stageGeometryRect.anchorMax = Vector2.one;
+            stageGeometryRect.offsetMin = Vector2.zero;
+            stageGeometryRect.offsetMax = Vector2.zero;
+
+            RectTransform playerMarker = BuildMarker(
+                panelGo.transform,
+                "PlayerMarker",
+                new Color(0.25f, 0.6f, 1f));
 
             var minimapUi = panelGo.AddComponent<MinimapUI>();
             var so = new SerializedObject(minimapUi);
             so.FindProperty("mapPanel").objectReferenceValue = panelRect;
-            var trackedProp = so.FindProperty("trackedTransforms");
-            trackedProp.arraySize = 2;
-            trackedProp.GetArrayElementAtIndex(0).objectReferenceValue = player.transform;
-            trackedProp.GetArrayElementAtIndex(1).objectReferenceValue = bot.transform;
-            var markersProp = so.FindProperty("markers");
-            markersProp.arraySize = 2;
-            markersProp.GetArrayElementAtIndex(0).objectReferenceValue = playerMarker;
-            markersProp.GetArrayElementAtIndex(1).objectReferenceValue = botMarker;
-            so.FindProperty("worldExtentMeters").floatValue = 25f;
+            so.FindProperty("playerTransform").objectReferenceValue = player.transform;
+            so.FindProperty("playerMarker").objectReferenceValue = playerMarker;
+            so.FindProperty("stageGeometryRoot").objectReferenceValue = stageGeometryRect;
             so.ApplyModifiedProperties();
         }
 

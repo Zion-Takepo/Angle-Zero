@@ -1,10 +1,8 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Reflection;
-using System.Security.Cryptography;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -22,8 +20,6 @@ namespace AngleZero.Tests
         private const string CatalogTypeName =
             "AngleZero.Map.MapLayoutCatalog, AngleZero.Runtime";
         private const string ScenePath = "Assets/_Project/Scenes/Phase1.unity";
-        private const string BaselineSceneSha256 =
-            "20001BB418A0BD44168C19F068C63668B19BA9D70C843DEA454CC92ABA6D1634";
         private const float Tolerance = 0.0001f;
 
         [Test]
@@ -294,18 +290,11 @@ namespace AngleZero.Tests
         }
 
         [Test]
-        public void TestH_Phase1SceneAssetAndExistingPlacementsRemainUnchanged()
+        public void TestH_ExistingWorldPlacementsRemainUnchanged()
         {
-            string fullScenePath = Path.GetFullPath(ScenePath);
-            using (SHA256 sha = SHA256.Create())
-            {
-                string actualHash = BitConverter
-                    .ToString(sha.ComputeHash(File.ReadAllBytes(fullScenePath)))
-                    .Replace("-", string.Empty);
-                Assert.That(actualHash, Is.EqualTo(BaselineSceneSha256),
-                    "Step 12-3 must not rewrite or reserialize Phase1.unity.");
-            }
-
+            // Later HUD-only work is allowed to serialize Phase1.unity. Guard the Step 12-4
+            // boundary by checking the actual world placements instead of hashing the entire
+            // scene asset, which would also reject unrelated Canvas changes.
             Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
             try
             {

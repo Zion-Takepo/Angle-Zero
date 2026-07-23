@@ -55,12 +55,14 @@ namespace AngleZero.Tests
             AssertAnchor(canvas, "RoundTimer", new Vector2(1f, 1f));
             AssertAnchor(canvas, "SurvivorCount", new Vector2(1f, 1f));
 
-            // Minimap markers track live world positions.
+            // Fix 19: the minimap keeps only the local Player marker.
             var minimapTransform = canvas.transform.Find("Minimap");
-            var botMarker = (RectTransform)minimapTransform.Find("BotMarker");
-            bot.transform.position = player.transform.position + new Vector3(25f, 0f, 0f); // clamps to the panel's right edge
+            var playerMarker = (RectTransform)minimapTransform.Find("PlayerMarker");
+            Assert.That(minimapTransform.Find("BotMarker"), Is.Null);
+            player.transform.position += new Vector3(5f, 0f, 0f);
             yield return null;
-            Assert.That(botMarker.anchoredPosition.x, Is.GreaterThan(0f), "Bot marker should move right on the minimap when the Bot moves east of the Player.");
+            Assert.That(playerMarker.anchoredPosition.x, Is.GreaterThan(0f),
+                "The local Player marker should move right when the Player moves east.");
 
             // Round timer reflects MatchManager's live phase time.
             var matchManager = matchManagerGo.GetComponent<MatchManager>();
