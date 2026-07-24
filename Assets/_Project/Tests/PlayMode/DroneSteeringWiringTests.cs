@@ -45,12 +45,13 @@ namespace AngleZero.Tests
             Assert.IsTrue(droneOperator.IsOperatingDrone, "Drone should be launched.");
 
             Vector3 playerPosBefore = player.transform.position;
+            float droneStartX = droneOperator.ActiveDroneTransform.position.x;
 
             Set(gamepad.leftStick, new Vector2(1f, 0f));
             for (int i = 0; i < 10; i++)
                 yield return null;
 
-            Assert.That(droneOperator.ActiveDroneTransform.position.x, Is.GreaterThan(0f),
+            Assert.That(droneOperator.ActiveDroneTransform.position.x, Is.GreaterThan(droneStartX),
                 "Move stick input should move the drone in the pushed direction.");
             Assert.That(player.transform.position, Is.EqualTo(playerPosBefore),
                 "Move stick input belongs exclusively to the Drone during operation.");

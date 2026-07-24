@@ -141,7 +141,10 @@ namespace AngleZero.Tests
             Assert.That(visualRadius, Is.EqualTo(detectionRadius).Within(0.001f));
 
             Vector2 center = drone.transform.position;
-            Vector2 clearDirection = Vector2.down;
+            // Step 12-8 moved the Player (and so the Drone's launch point) into the south
+            // outdoor lane, a few metres from both the map boundary and the building's
+            // exterior wall -- "down" no longer has 6m of clear space. East along the lane does.
+            Vector2 clearDirection = Vector2.right;
             Assert.That(IsVisible(fog.SampleWorldPosition(center + clearDirection * 4f)), Is.True);
             Assert.That(IsHidden(fog.SampleWorldPosition(center + clearDirection * 6f)), Is.True);
 
@@ -163,7 +166,9 @@ namespace AngleZero.Tests
             Drone drone = droneOperator.ActiveDroneTransform.GetComponent<Drone>();
 
             var insideGo = new GameObject("Fix20InsideTarget");
-            Vector3 clearDirection = Vector3.down;
+            // Same reasoning as TestC: the Drone launches from the Player's formal south-lane
+            // spawn, which only has a few clear metres to the south before the map boundary.
+            Vector3 clearDirection = Vector3.right;
             insideGo.transform.position = drone.transform.position + clearDirection * 3f;
             insideGo.AddComponent<CircleCollider2D>();
             var inside = insideGo.AddComponent<Detectable>();

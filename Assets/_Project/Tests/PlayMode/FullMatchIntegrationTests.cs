@@ -1,9 +1,11 @@
 using System.Collections;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using AngleZero.AI;
 using AngleZero.Combat;
 using AngleZero.Match;
 using AngleZero.Objective;
@@ -54,6 +56,23 @@ namespace AngleZero.Tests
 
             var matchManager = matchManagerGo.GetComponent<MatchManager>();
             var botHealth = botGo.GetComponent<HealthComponent>();
+
+            // Step 12-8 moved the formal spawns off this straight shot. This test's own purpose
+            // (proving the live input -> combat -> elimination -> round-end wiring chain, not
+            // exercising real map geometry) is decoupled from wherever the map's formal spawns
+            // are, so pin the two back to the simple face-off this test was written around.
+            playerGo.transform.position = Vector3.zero;
+            botGo.transform.position = new Vector3(0f, 8f, 0f);
+
+            // Step 12-8 also gave the Bot's own facing (independent of transform.rotation -- see
+            // BotAI's class doc) a formal south-west heading. At the old (0,0)/(0,8) face-off that
+            // heading happens to fall inside the far-cone half-angle toward the Player, so the Bot
+            // would detect and fire back instead of standing still. Reset it to the original
+            // "not engaging" heading so this wiring-only test still isolates one-directional fire.
+            BotAI botAI = botGo.GetComponent<BotAI>();
+            typeof(BotAI)
+                .GetField("facingDirection", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(botAI, Vector2.right);
 
             // MatchManager should have auto-started (its own Start()) into round 1's prep phase.
             Assert.That(matchManager.CurrentRoundNumber, Is.EqualTo(1));

@@ -59,9 +59,10 @@ namespace AngleZero.Tests
             var minimapTransform = canvas.transform.Find("Minimap");
             var playerMarker = (RectTransform)minimapTransform.Find("PlayerMarker");
             Assert.That(minimapTransform.Find("BotMarker"), Is.Null);
+            float markerXBefore = playerMarker.anchoredPosition.x;
             player.transform.position += new Vector3(5f, 0f, 0f);
             yield return null;
-            Assert.That(playerMarker.anchoredPosition.x, Is.GreaterThan(0f),
+            Assert.That(playerMarker.anchoredPosition.x, Is.GreaterThan(markerXBefore),
                 "The local Player marker should move right when the Player moves east.");
 
             // Round timer reflects MatchManager's live phase time.

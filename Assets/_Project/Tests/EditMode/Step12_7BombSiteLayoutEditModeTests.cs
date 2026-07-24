@@ -123,8 +123,10 @@ namespace AngleZero.Tests
                 Assert.That(destructibleRoot.GetComponentsInChildren(
                     Type.GetType("AngleZero.Environment.DestructibleWall, AngleZero.Runtime"), true),
                     Has.Length.EqualTo(10));
-                AssertVector3(Require(scene, "Player").position, Vector3.zero, "Player");
-                AssertVector3(Require(scene, "Bot").position, new Vector3(0f, 8f, 0f), "Bot");
+                AssertVector3(Require(scene, "Player").position,
+                    new Vector3(-15f, -19f, 0f), "Player");
+                AssertVector3(Require(scene, "Bot").position,
+                    new Vector3(13f, 19f, 0f), "Bot");
                 Assert.That(Require(scene, "Main Camera").GetComponent<Camera>(), Is.Not.Null);
                 Assert.That(Require(scene, "Canvas"), Is.Not.Null);
 
