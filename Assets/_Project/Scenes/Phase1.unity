@@ -3064,7 +3064,6 @@ MonoBehaviour:
   target: {fileID: 1235006928}
   offset: {x: 0, y: 0}
   droneOperator: {fileID: 1235006932}
-  clampToMapBounds: 1
 --- !u!1001 &596065351
 PrefabInstance:
   m_ObjectHideFlags: 0
