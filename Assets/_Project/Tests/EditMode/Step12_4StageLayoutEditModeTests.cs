@@ -215,8 +215,8 @@ namespace AngleZero.Tests
                     Require(scene, "Stage12_6_DestructibleWalls_Generated");
                 Assert.That(destructibleWalls
                     .GetComponentsInChildren<DestructibleWall>(true), Has.Length.EqualTo(10));
-                AssertVector3(Require(scene, "BombSite_A").position, new Vector3(6f, 3f, 0f), "site A");
-                AssertVector3(Require(scene, "BombSite_B").position, new Vector3(6f, -3f, 0f), "site B");
+                AssertVector3(Require(scene, "BombSite_A").position, new Vector3(-8f, 0f, 0f), "site A");
+                AssertVector3(Require(scene, "BombSite_B").position, new Vector3(8f, 0f, 0f), "site B");
 
                 Assert.That(scene.GetRootGameObjects().Any(root => root.name == "Walls_Generated"),
                     Is.False, "Step 12-5 removes the superseded Step 4 fixed-wall root.");

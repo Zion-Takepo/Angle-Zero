@@ -146,9 +146,9 @@ namespace AngleZero.Tests
                 Assert.That(Require(scene, FoundationRootName), Is.Not.Null);
                 Assert.That(Require(scene, InteriorRootName), Is.Not.Null);
                 AssertVector3(Require(scene, "BombSite_A").position,
-                    new Vector3(6f, 3f, 0f), "BombSite_A");
+                    new Vector3(-8f, 0f, 0f), "BombSite_A");
                 AssertVector3(Require(scene, "BombSite_B").position,
-                    new Vector3(6f, -3f, 0f), "BombSite_B");
+                    new Vector3(8f, 0f, 0f), "BombSite_B");
                 AssertVector3(Require(scene, "Player").position, Vector3.zero, "Player");
                 AssertVector3(Require(scene, "Bot").position,
                     new Vector3(0f, 8f, 0f), "Bot");

@@ -315,8 +315,8 @@ namespace AngleZero.Tests
                 Transform destructibleWalls =
                     RequireTransform(scene, "Stage12_6_DestructibleWalls_Generated");
                 Assert.That(destructibleWalls.childCount, Is.EqualTo(5));
-                AssertVector3(siteA.position, new Vector3(6f, 3f, 0f), "BombSite_A position");
-                AssertVector3(siteB.position, new Vector3(6f, -3f, 0f), "BombSite_B position");
+                AssertVector3(siteA.position, new Vector3(-8f, 0f, 0f), "BombSite_A position");
+                AssertVector3(siteB.position, new Vector3(8f, 0f, 0f), "BombSite_B position");
             }
             finally
             {

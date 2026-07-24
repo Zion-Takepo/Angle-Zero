@@ -22,6 +22,7 @@ namespace AngleZero.Objective
 
         public float Progress01 => Mathf.Clamp01(progress / plantDuration);
         public Bomb PlantedBomb { get; private set; }
+        public BombSite PlantedAtSite { get; private set; }
 
         /// <summary>Fired the moment a plant completes, so match management (step 10) can hook
         /// the new bomb's OnExploded/OnDefused into round-outcome handling without this class
@@ -77,6 +78,7 @@ namespace AngleZero.Objective
         private void CompletePlant(BombSite site)
         {
             PlantedBomb = Instantiate(bombPrefab, site.transform.position, Quaternion.identity);
+            PlantedAtSite = site;
             PlantedBomb.Arm();
             BombPlanted?.Invoke(PlantedBomb);
         }
@@ -89,6 +91,7 @@ namespace AngleZero.Objective
                 Destroy(PlantedBomb.gameObject);
 
             PlantedBomb = null;
+            PlantedAtSite = null;
             siteBeingPlanted = null;
             progress = 0f;
         }
