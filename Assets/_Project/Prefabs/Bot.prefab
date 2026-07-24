@@ -178,6 +178,11 @@ MonoBehaviour:
   preferredRange: 8
   retreatRange: 3
   moveSpeed: 4
+  facingTurnRateDegreesPerSecond: 90
+  collisionRadius: 0.15
+  blockingMask:
+    serializedVersion: 2
+    m_Bits: 768
   facingDirection: {x: 1, y: 0}
 --- !u!1 &5550735519658333585
 GameObject:

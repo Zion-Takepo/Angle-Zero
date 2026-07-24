@@ -42,6 +42,12 @@ namespace AngleZero.AI
         [SerializeField] private float moveSpeed = 4f;
         [SerializeField] private float facingTurnRateDegreesPerSecond = 90f;
 
+        // Step 12-10: matches PlayerController's own collisionRadius/blockingMask so the Bot's
+        // footprint against walls (fixed and destructible) is identical to the Player's -- same
+        // 1.6 prefab scale, same movement-blocking layers.
+        [SerializeField] private float collisionRadius = 0.15f;
+        [SerializeField] private LayerMask blockingMask;
+
         [SerializeField] private Vector2 facingDirection = Vector2.right;
 
         public BotState State { get; private set; } = BotState.Searching;
@@ -95,7 +101,9 @@ namespace AngleZero.AI
             else if (distance < retreatRange)
                 moveDir = -facingDirection; // retreat
 
-            transform.position += (Vector3)(moveDir * moveSpeed * deltaTime);
+            Vector3 targetPosition = transform.position + (Vector3)(moveDir * moveSpeed * deltaTime);
+            if (Physics2D.OverlapCircle(targetPosition, collisionRadius, blockingMask) == null)
+                transform.position = targetPosition;
 
             weapon.TryFireAtTarget(targetHealth, targetZones, obstructionMask);
         }
