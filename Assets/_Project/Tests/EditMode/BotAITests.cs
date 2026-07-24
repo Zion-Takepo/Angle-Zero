@@ -17,6 +17,21 @@ namespace AngleZero.Tests
         private static void SetField(object target, string name, object value) =>
             typeof(BotAI).GetField(name, BindingFlags.NonPublic | BindingFlags.Instance).SetValue(target, value);
 
+        /// <summary>Swaps a Bot's dead target reference for a fresh, full-health one at the same
+        /// position -- see Bot_SubjectToSameReloadConstraint_StopsFiringWhenMagazineEmpty's own
+        /// comment for why this is needed.</summary>
+        private static (GameObject targetGo, HealthComponent targetHealth, CharacterHitZones targetZones) ReplaceDeadTarget(
+            BotAI bot, Vector3 position)
+        {
+            var targetGo = new GameObject("Target");
+            targetGo.transform.position = position;
+            var targetHealth = targetGo.AddComponent<HealthComponent>();
+            var targetZones = targetGo.AddComponent<CharacterHitZones>();
+            SetField(bot, "targetHealth", targetHealth);
+            SetField(bot, "targetZones", targetZones);
+            return (targetGo, targetHealth, targetZones);
+        }
+
         private static WeaponDefinition MakeWeapon() =>
             MakeWeaponWithDamage(10f);
 
@@ -252,6 +267,24 @@ namespace AngleZero.Tests
             // Engaging_FiresAtTheTarget above), so each shot attempt needs its own weapon.Tick().
             for (int i = 0; i < 2; i++)
             {
+                // Phase 3 Step 3-1 added a targetAlive check to BotAI.Tick() (a Bot must not keep
+                // engaging an already-dead Actor). ShotResolver resolves head-vs-body randomly
+                // per shot (spec 3.2/Fix1's ShotResolver, seeded per-test-run by NUnit), and a
+                // head hit is always a 999-damage instakill regardless of the weapon's actual
+                // bodyDamage -- so the first of these two "regular" shots could occasionally
+                // resolve as a head hit and kill the target early. Before Step 3-1 that was
+                // harmless (a dead-target shot was still a no-op ApplyDamage but the Bot kept
+                // "firing" and consuming ammo either way); now the Bot correctly stops engaging a
+                // dead target, so the second shot would never even fire -- starving the magazine
+                // count this test depends on for a reason unrelated to what it's actually
+                // testing. Recreate a fresh, full-health target if the current one died, so this
+                // test deterministically exercises "2 shots empty a 2-round magazine" regardless
+                // of ShotResolver's per-run random seed.
+                if (targetHealth.IsDead)
+                {
+                    (_, targetHealth, targetZones) = ReplaceDeadTarget(bot, targetZones.transform.position);
+                }
+
                 bot.Tick(0.02f);
                 weapon.Tick(1f);
             }
