@@ -111,7 +111,11 @@ namespace AngleZero.Tests
                 originalPositions.Add(worldObject, worldObject.position);
 
             Assert.That(droneOperator.TryActivate(), Is.True);
-            droneOperator.ActiveDroneTransform.position += new Vector3(6f, -4f, 0f);
+            // Step 12-9's camera map-bounds clamp: the Drone launches from the Player's formal
+            // south-lane spawn, so an offset further south would push the camera's exact-follow
+            // assertion below into clamped territory. North instead keeps this comfortably inside
+            // the unclamped zone while still moving the Drone clearly apart from other objects.
+            droneOperator.ActiveDroneTransform.position += new Vector3(6f, 4f, 0f);
             cameraFollow.Tick();
             fog.RefreshNow();
 
@@ -213,6 +217,12 @@ namespace AngleZero.Tests
             var droneButton = GameObject.Find("DroneButton").GetComponent<OnScreenButton>();
             Assert.That(typeof(DroneOperator).GetMethod("StopOperating", InstanceFlags), Is.Not.Null,
                 "Fix 20 requires a manual operation-end path.");
+
+            // This test's purpose is that the Camera exactly reverts to the Player once Drone
+            // operation ends, not Step 12-9's map-bounds clamp -- pin the Player safely away from
+            // the clamp's boundary zone, since the formal south-lane spawn sits close enough to
+            // the edge that the clamp would otherwise legitimately break exact equality here.
+            player.transform.position = Vector3.zero;
 
             Assert.That(droneOperator.TryActivate(), Is.True);
             droneButton.OnPointerDown(eventData: null);

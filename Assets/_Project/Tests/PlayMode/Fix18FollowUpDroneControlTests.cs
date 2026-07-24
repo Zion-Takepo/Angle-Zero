@@ -240,7 +240,13 @@ namespace AngleZero.Tests
 
             GameObject player = RequireGameObject("Player");
             GameObject bot = RequireGameObject("Bot");
-            ConfigureBotOutsideVision(bot, player, new Vector2(20f, 20f));
+            // This test's purpose is the exact 1:1 camera/Drone world-delta scrolling mechanic,
+            // not Step 12-9's map-bounds clamp -- (20,20) (this helper's third argument repositions
+            // the Player, not an offset from Bot) sat close enough to the clamp's boundary zone to
+            // legitimately break the exact-delta assertions below, so move it just far enough
+            // from the origin-placed Bot to keep the "outside vision" precondition (>15m) while
+            // staying safely inside the clamp's unclamped zone.
+            ConfigureBotOutsideVision(bot, player, new Vector2(8f, 15f));
             Assert.IsTrue(bot.GetComponent<BotAI>().enabled, "BotAI must remain enabled.");
 
             GameObject cameraObject = RequireGameObject("Main Camera");

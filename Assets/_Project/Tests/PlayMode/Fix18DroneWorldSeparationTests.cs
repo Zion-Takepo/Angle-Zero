@@ -51,6 +51,14 @@ namespace AngleZero.Tests
             GameObject droneButton = RequireGameObject("DroneButton");
             Transform fixedWall = stageRoot.GetComponentInChildren<BoxCollider2D>().transform;
 
+            // This test's purpose is the exact 1:1 camera/Drone world-delta scrolling mechanic,
+            // not Step 12-9's map-bounds clamp -- pin the Player (so the Drone launches from a
+            // point) safely away from the clamp's boundary zone, since the formal south-lane
+            // spawn sits close enough to the edge that the clamp would otherwise legitimately
+            // break the exact-delta assertions below.
+            player.transform.position = Vector3.zero;
+            yield return null; // let CameraFollow's LateUpdate catch up to the reposition above
+
             // Bot movement is a separate, legitimate world-space system. Disable it here so this
             // test isolates whether drone steering or camera following drags the Bot transform.
             var botAI = bot.GetComponent<BotAI>();

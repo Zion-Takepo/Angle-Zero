@@ -36,7 +36,10 @@ namespace AngleZero.Tests
             Assert.IsNotNull(cameraGo);
             var camera = cameraGo.GetComponent<Camera>();
 
-            player.transform.position = new Vector3(37f, -22f, 0f); // far from the scene's origin
+            // Step 12-9 clamps the real Main Camera to the formal 44x44 LaunchMap (X/Y in
+            // [-22, 22]), so this now uses the furthest a Player can actually stand -- right
+            // at the map's south-west corner -- rather than a pre-map-definition arbitrary point.
+            player.transform.position = new Vector3(21.9f, -21.9f, 0f);
 
             yield return null; // let CameraFollow's LateUpdate catch up
 

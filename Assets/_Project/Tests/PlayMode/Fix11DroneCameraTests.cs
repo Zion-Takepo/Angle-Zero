@@ -68,9 +68,14 @@ namespace AngleZero.Tests
             yield return null; // let CameraFollow's LateUpdate catch up
 
             Assert.IsFalse(droneOperator.IsOperatingDrone, "Drone should no longer be operating once destroyed.");
-            Assert.That(cameraGo.transform.position.x, Is.EqualTo(player.transform.position.x).Within(0.01f),
-                "Camera should snap back to the player the instant drone operation ends.");
-            Assert.That(cameraGo.transform.position.y, Is.EqualTo(player.transform.position.y).Within(0.01f));
+            // Step 12-9's map-bounds clamp means "reverted to the player" is checked by the
+            // player being back on screen, not by exact camera/player position equality: the
+            // Player's formal spawn sits close enough to the map edge that a literal centering
+            // would show past the boundary, which is exactly what the clamp exists to prevent.
+            Vector3 viewport = cameraGo.GetComponent<Camera>().WorldToViewportPoint(player.transform.position);
+            Assert.That(viewport.x, Is.InRange(0f, 1f),
+                "Camera should snap back to showing the player the instant drone operation ends.");
+            Assert.That(viewport.y, Is.InRange(0f, 1f));
 
             UnloadScene();
         }
@@ -135,9 +140,13 @@ namespace AngleZero.Tests
 
             yield return null; // let CameraFollow's LateUpdate catch up
 
-            Assert.That(cameraGo.transform.position.x, Is.EqualTo(player.transform.position.x).Within(0.01f),
-                "Camera should revert to the player once the drone's time runs out.");
-            Assert.That(cameraGo.transform.position.y, Is.EqualTo(player.transform.position.y).Within(0.01f));
+            // Same reasoning as the destruction-by-hit test above: the map-bounds clamp can keep
+            // the camera from literally centering on the Player's formal spawn near the map edge,
+            // so check the Player is back on screen rather than requiring exact position equality.
+            Vector3 viewport = cameraGo.GetComponent<Camera>().WorldToViewportPoint(player.transform.position);
+            Assert.That(viewport.x, Is.InRange(0f, 1f),
+                "Camera should revert to showing the player once the drone's time runs out.");
+            Assert.That(viewport.y, Is.InRange(0f, 1f));
 
             Quaternion rotationBefore = player.transform.rotation;
             Set(gamepad.rightStick, new Vector2(0f, 1f));
