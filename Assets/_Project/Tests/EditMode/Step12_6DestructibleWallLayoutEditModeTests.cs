@@ -150,9 +150,9 @@ namespace AngleZero.Tests
                 AssertVector3(Require(scene, "BombSite_B").position,
                     new Vector3(8f, 0f, 0f), "BombSite_B");
                 AssertVector3(Require(scene, "Player").position,
-                    new Vector3(-15f, -19f, 0f), "Player");
+                    new Vector3(-20f, 8f, 0f), "Player");
                 AssertVector3(Require(scene, "Bot").position,
-                    new Vector3(13f, 19f, 0f), "Bot");
+                    new Vector3(-8f, -3f, 0f), "Bot");
                 Assert.That(Require(scene, "Main Camera").GetComponent<Camera>(), Is.Not.Null);
                 Assert.That(Require(scene, "FogOfWar").GetComponent("FogOfWarRenderer"),
                     Is.Not.Null);

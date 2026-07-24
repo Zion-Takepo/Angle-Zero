@@ -205,9 +205,9 @@ namespace AngleZero.Tests
             WithScene(scene =>
             {
                 AssertVector3(Require(scene, "Player").position,
-                    new Vector3(-15f, -19f, 0f), "Player");
+                    new Vector3(-20f, 8f, 0f), "Player");
                 AssertVector3(Require(scene, "Bot").position,
-                    new Vector3(13f, 19f, 0f), "Bot");
+                    new Vector3(-8f, -3f, 0f), "Bot");
                 Assert.That(scene.GetRootGameObjects()
                         .SelectMany(root => root.GetComponentsInChildren<Transform>(true))
                         .Any(transform => transform.name == "DestructibleWall_Generated"),

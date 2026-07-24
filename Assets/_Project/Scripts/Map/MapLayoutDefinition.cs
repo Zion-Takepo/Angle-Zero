@@ -722,14 +722,21 @@ namespace AngleZero.Map
 
             var spawns = new[]
             {
+                // Fix 4 (game_spec.md, R6S-style attacker/defender placement): the Player
+                // (attacker) starts outside the building entirely, at the west perimeter entrance
+                // lane, and must breach in. The Bot (defender) starts inside the west site room it
+                // is guarding, not at a remote map corner -- the prior placement (both spawns in
+                // far outdoor corners, diagonally opposite and equidistant from both sites) had no
+                // attacker/defender distinction at all, which is what left the Bot effectively
+                // unencountered during a normal playtest near the Player's own spawn.
                 new SpawnDefinition(
-                    "spawn_player", SpawnRole.Player, P(-15f, -19f), 45f,
-                    "region_outdoor_south", 0.5f,
-                    "South-west offset start; later walls must block initial direct Bot vision."),
+                    "spawn_player", SpawnRole.Player, P(-20f, 8f), 0f,
+                    "region_outdoor_west", 0.5f,
+                    "Attacker start: west perimeter entrance lane, outside the building shell."),
                 new SpawnDefinition(
-                    "spawn_bot", SpawnRole.Bot, P(13f, 19f), 225f,
-                    "region_outdoor_north", 0.5f,
-                    "North-east offset start; not collinear with the Player or either site."),
+                    "spawn_bot", SpawnRole.Bot, P(-8f, -3f), 45f,
+                    "region_site_west", 0.5f,
+                    "Defender start: inside the west site room, guarding its own objective."),
             };
 
             return new MapLayoutDefinition(

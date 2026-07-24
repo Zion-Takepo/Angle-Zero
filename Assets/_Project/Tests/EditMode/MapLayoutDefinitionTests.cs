@@ -303,8 +303,10 @@ namespace AngleZero.Tests
                 Transform siteA = RequireTransform(scene, "BombSite_A");
                 Transform siteB = RequireTransform(scene, "BombSite_B");
 
-                AssertVector3(player.position, new Vector3(-15f, -19f, 0f), "Player position");
-                AssertVector3(bot.position, new Vector3(13f, 19f, 0f), "Bot position");
+                // Fix 4 redefined these as an R6S-style attacker/defender placement: Player
+                // (attacker) at the west perimeter entrance, Bot (defender) inside the west site.
+                AssertVector3(player.position, new Vector3(-20f, 8f, 0f), "Player position");
+                AssertVector3(bot.position, new Vector3(-8f, -3f, 0f), "Bot position");
                 Assert.That(scene.GetRootGameObjects().Any(root => root.name == "Walls_Generated"),
                     Is.False, "Step 12-5 removes the superseded legacy fixed wall.");
                 Assert.IsNotNull(RequireTransform(scene, "Stage12_4_Generated"));
