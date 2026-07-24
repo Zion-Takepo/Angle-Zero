@@ -102,7 +102,7 @@ namespace AngleZero.Tests
                 GameObject.Find("Bot").transform,
                 GameObject.Find("Stage12_4_Generated").transform,
                 GameObject.Find("Stage12_5_Interior_Generated").transform,
-                GameObject.Find("DestructibleWall_Generated").transform,
+                GameObject.Find("Stage12_6_DestructibleWalls_Generated").transform,
                 GameObject.Find("BombSite_A").transform,
                 GameObject.Find("BombSite_B").transform,
             };

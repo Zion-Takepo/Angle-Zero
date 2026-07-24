@@ -132,7 +132,11 @@ namespace AngleZero.UI
             {
                 Transform child = stageGeometryRoot.GetChild(i);
                 if (Application.isPlaying)
+                {
+                    child.gameObject.SetActive(false);
+                    child.SetParent(null, false);
                     Destroy(child.gameObject);
+                }
                 else
                     DestroyImmediate(child.gameObject);
             }

@@ -300,7 +300,6 @@ namespace AngleZero.Tests
             {
                 Transform player = RequireTransform(scene, "Player");
                 Transform bot = RequireTransform(scene, "Bot");
-                Transform destructibleWall = RequireTransform(scene, "DestructibleWall_Generated");
                 Transform siteA = RequireTransform(scene, "BombSite_A");
                 Transform siteB = RequireTransform(scene, "BombSite_B");
 
@@ -310,10 +309,12 @@ namespace AngleZero.Tests
                     Is.False, "Step 12-5 removes the superseded legacy fixed wall.");
                 Assert.IsNotNull(RequireTransform(scene, "Stage12_4_Generated"));
                 Assert.IsNotNull(RequireTransform(scene, "Stage12_5_Interior_Generated"));
-                AssertVector3(destructibleWall.position, new Vector3(-2f, 0f, 0f),
-                    "destructible Wall position");
-                AssertVector3(destructibleWall.localScale, new Vector3(0.3f, 3f, 1f),
-                    "destructible Wall scale");
+                Assert.That(scene.GetRootGameObjects().Any(
+                        root => root.name == "DestructibleWall_Generated"),
+                    Is.False, "Step 12-6 removes the superseded legacy destructible wall.");
+                Transform destructibleWalls =
+                    RequireTransform(scene, "Stage12_6_DestructibleWalls_Generated");
+                Assert.That(destructibleWalls.childCount, Is.EqualTo(5));
                 AssertVector3(siteA.position, new Vector3(6f, 3f, 0f), "BombSite_A position");
                 AssertVector3(siteB.position, new Vector3(6f, -3f, 0f), "BombSite_B position");
             }

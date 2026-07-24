@@ -30,16 +30,17 @@ namespace AngleZero.Tests
             yield return null;
 
             var player = GameObject.Find("Player");
-            var wallGo = GameObject.Find("DestructibleWall_Generated");
+            var wallRoot = GameObject.Find("Stage12_6_DestructibleWalls_Generated");
             var buttonGo = GameObject.Find("BreachItemButton");
             Assert.IsNotNull(player);
-            Assert.IsNotNull(wallGo, "DestructibleWall_Generated should exist in the scene.");
+            Assert.IsNotNull(wallRoot, "The formal Step 12-6 wall root should exist.");
             Assert.IsNotNull(buttonGo, "BreachItemButton should exist in the scene.");
 
-            var wall = wallGo.GetComponent<DestructibleWall>();
+            var wall = wallRoot.GetComponentInChildren<DestructibleWall>();
+            Assert.IsNotNull(wall, "A formal destructible wall should exist in the scene.");
             Assert.That(wall.State, Is.EqualTo(WallState.Intact));
 
-            player.transform.position = wallGo.transform.position; // move into interact range
+            player.transform.position = wall.transform.position; // move into interact range
 
             var onScreenButton = buttonGo.GetComponent<OnScreenButton>();
             onScreenButton.OnPointerDown(eventData: null);

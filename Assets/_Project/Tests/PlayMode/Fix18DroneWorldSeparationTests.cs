@@ -44,7 +44,8 @@ namespace AngleZero.Tests
             GameObject bot = RequireGameObject("Bot");
             GameObject cameraObject = RequireGameObject("Main Camera");
             GameObject stageRoot = RequireGameObject("Stage12_4_Generated");
-            GameObject destructibleWall = RequireGameObject("DestructibleWall_Generated");
+            GameObject destructibleWalls =
+                RequireGameObject("Stage12_6_DestructibleWalls_Generated");
             GameObject bombSiteA = RequireGameObject("BombSite_A");
             GameObject bombSiteB = RequireGameObject("BombSite_B");
             GameObject droneButton = RequireGameObject("DroneButton");
@@ -65,7 +66,7 @@ namespace AngleZero.Tests
             {
                 { stageRoot.transform, stageRoot.transform.position },
                 { fixedWall, fixedWall.position },
-                { destructibleWall.transform, destructibleWall.transform.position },
+                { destructibleWalls.transform, destructibleWalls.transform.position },
                 { bombSiteA.transform, bombSiteA.transform.position },
                 { bombSiteB.transform, bombSiteB.transform.position },
                 { player.transform, player.transform.position },

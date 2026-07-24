@@ -251,7 +251,7 @@ namespace AngleZero.Tests
             fixedObjects[bot.transform] = bot.transform.position;
             AddWorldSnapshot(fixedObjects, "Stage12_4_Generated");
             AddWorldSnapshot(fixedObjects, "Stage12_5_Interior_Generated");
-            AddWorldSnapshot(fixedObjects, "DestructibleWall_Generated");
+            AddWorldSnapshot(fixedObjects, "Stage12_6_DestructibleWalls_Generated");
             AddWorldSnapshot(fixedObjects, "BombSite_A");
             AddWorldSnapshot(fixedObjects, "BombSite_B");
 

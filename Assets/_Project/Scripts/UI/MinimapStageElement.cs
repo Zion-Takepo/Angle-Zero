@@ -15,8 +15,15 @@ namespace AngleZero.UI
     {
         [SerializeField] private Renderer[] geometryRenderers;
 
-        private Renderer[] GeometryRenderers =>
-            geometryRenderers ??= GetComponentsInChildren<Renderer>(true);
+        private Renderer[] GeometryRenderers
+        {
+            get
+            {
+                if (geometryRenderers == null || geometryRenderers.Length == 0)
+                    geometryRenderers = GetComponentsInChildren<Renderer>(true);
+                return geometryRenderers;
+            }
+        }
 
         public void CollectVisibleRenderers(List<Renderer> results)
         {

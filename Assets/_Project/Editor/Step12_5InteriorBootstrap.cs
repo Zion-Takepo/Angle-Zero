@@ -20,6 +20,8 @@ namespace AngleZero.EditorTools
         public const string GeneratedRootName = "Stage12_5_Interior_Generated";
 
         private const string FoundationRootName = "Stage12_4_Generated";
+        private const string DestructibleWallsRootName =
+            "Stage12_6_DestructibleWalls_Generated";
         private const string LegacyFixedWallRootName = "Walls_Generated";
         private const string WallPrefabPath = "Assets/_Project/Prefabs/Wall.prefab";
         private const string StepId = "12-5";
@@ -49,6 +51,8 @@ namespace AngleZero.EditorTools
             Transform wallsRoot = CreateContainer(root.transform, "InteriorWalls");
             Transform coversRoot = CreateContainer(root.transform, "FixedCovers");
             Transform closuresRoot = CreateContainer(root.transform, "ReservedBreachClosures");
+            bool formalDestructibleWallsExist = scene.GetRootGameObjects()
+                .Any(sceneRoot => sceneRoot.name == DestructibleWallsRootName);
 
             MapLayoutDefinition layout = MapLayoutCatalog.LaunchMap;
             Sprite surfaceSprite =
@@ -80,6 +84,8 @@ namespace AngleZero.EditorTools
                 .ToArray();
             foreach (MapElementDefinition definition in definitions)
             {
+                if (formalDestructibleWallsExist && IsReservedClosure(definition))
+                    continue;
                 if (definition.PrefabKind == LayoutPrefabKind.None)
                     continue;
                 if (definition.PrefabKind != LayoutPrefabKind.Wall)
@@ -103,7 +109,9 @@ namespace AngleZero.EditorTools
             }
 
             int expectedWallInstances = definitions.Count(
-                definition => definition.PrefabKind == LayoutPrefabKind.Wall);
+                definition =>
+                    definition.PrefabKind == LayoutPrefabKind.Wall &&
+                    (!formalDestructibleWallsExist || !IsReservedClosure(definition)));
             int actualWallInstances =
                 wallsRoot.childCount + coversRoot.childCount + closuresRoot.childCount;
             if (actualWallInstances != expectedWallInstances)

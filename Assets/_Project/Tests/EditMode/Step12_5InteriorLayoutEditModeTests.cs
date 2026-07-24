@@ -204,7 +204,10 @@ namespace AngleZero.Tests
                 Assert.That(closures, Has.Length.EqualTo(2));
                 Transform closureRoot =
                     RequireChild(Require(scene, InteriorRootName), "ReservedBreachClosures");
-                Assert.That(closureRoot.childCount, Is.EqualTo(closures.Length));
+                Assert.That(closureRoot.childCount, Is.Zero,
+                    "Step 12-6 replaces the two temporary closures.");
+                Transform destructibleRoot =
+                    Require(scene, "Stage12_6_DestructibleWalls_Generated");
 
                 foreach (DestructibleWallDefinition breach in layout.DestructibleWalls)
                 {
@@ -224,7 +227,10 @@ namespace AngleZero.Tests
                     AssertVector3(closure.Position, breach.Position, closure.Id + " position");
                     AssertVector2(closure.Size, breach.Size, closure.Id + " size");
                     Assert.That(closure.Id, Does.StartWith("reserved_breach_closure_"));
-                    AssertWallMatches(RequireChild(closureRoot, closure.Id), closure, layout);
+                    Transform replacement = RequireDescendant(destructibleRoot, breach.Id);
+                    AssertVector3(replacement.position, breach.Position, breach.Id + " position");
+                    AssertVector2(replacement.localScale, breach.Size, breach.Id + " size");
+                    Assert.That(replacement.GetComponent<DestructibleWall>(), Is.Not.Null);
                 }
 
                 MapElementDefinition[] exteriorDoors = stepDefinitions
@@ -268,6 +274,8 @@ namespace AngleZero.Tests
 
                     if (definition.PrefabKind != LayoutPrefabKind.Wall)
                         continue;
+                    if (IsReservedClosure(definition))
+                        continue;
                     Transform instance = RequireDescendant(root, definition.Id);
                     if (definition.SymmetryMode == SymmetryMode.MirroredPair)
                         AssertMirrored(instance, RequireDescendant(root, definition.MirrorId));
@@ -292,8 +300,10 @@ namespace AngleZero.Tests
                     Is.GreaterThan(0));
                 Assert.That(RequireChild(foundation, "OutdoorRoutes").childCount, Is.EqualTo(4));
 
-                AssertVector3(Require(scene, "DestructibleWall_Generated").position,
-                    new Vector3(-2f, 0f, 0f), "legacy destructible wall");
+                Assert.That(Find(scene, "DestructibleWall_Generated"), Is.Null,
+                    "Step 12-6 removes the legacy destructible wall.");
+                Assert.That(Require(scene, "Stage12_6_DestructibleWalls_Generated")
+                    .GetComponentsInChildren<DestructibleWall>(true), Has.Length.EqualTo(10));
                 AssertVector3(Require(scene, "BombSite_A").position,
                     new Vector3(6f, 3f, 0f), "BombSite_A");
                 AssertVector3(Require(scene, "BombSite_B").position,
@@ -332,6 +342,8 @@ namespace AngleZero.Tests
             try
             {
                 Transform foundationBefore = Require(scene, FoundationRootName);
+                Transform destructibleWallsBefore =
+                    Require(scene, "Stage12_6_DestructibleWalls_Generated");
                 var sentinel = new GameObject("Step12_5_Unrelated_Sentinel");
                 SceneManager.MoveGameObjectToScene(sentinel, scene);
 
@@ -349,6 +361,10 @@ namespace AngleZero.Tests
                 Assert.That(second.GetComponentsInChildren<MinimapStageElement>(true).Length,
                     Is.EqualTo(minimapCount));
                 Assert.That(Require(scene, FoundationRootName), Is.SameAs(foundationBefore));
+                Assert.That(Require(scene, "Stage12_6_DestructibleWalls_Generated"),
+                    Is.SameAs(destructibleWallsBefore));
+                Assert.That(RequireChild(second, "ReservedBreachClosures").childCount, Is.Zero,
+                    "Re-running Step 12-5 must not restore replaced closures.");
                 Assert.That(scene.GetRootGameObjects().Any(go => go == sentinel), Is.True);
             }
             finally

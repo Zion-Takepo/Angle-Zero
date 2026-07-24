@@ -206,8 +206,15 @@ namespace AngleZero.Tests
             {
                 AssertVector3(Require(scene, "Player").position, Vector3.zero, "Player");
                 AssertVector3(Require(scene, "Bot").position, new Vector3(0f, 8f, 0f), "Bot");
-                AssertVector3(Require(scene, "DestructibleWall_Generated").position,
-                    new Vector3(-2f, 0f, 0f), "test destructible wall");
+                Assert.That(scene.GetRootGameObjects()
+                        .SelectMany(root => root.GetComponentsInChildren<Transform>(true))
+                        .Any(transform => transform.name == "DestructibleWall_Generated"),
+                    Is.False,
+                    "Step 12-6 removes the superseded test destructible wall.");
+                Transform destructibleWalls =
+                    Require(scene, "Stage12_6_DestructibleWalls_Generated");
+                Assert.That(destructibleWalls
+                    .GetComponentsInChildren<DestructibleWall>(true), Has.Length.EqualTo(10));
                 AssertVector3(Require(scene, "BombSite_A").position, new Vector3(6f, 3f, 0f), "site A");
                 AssertVector3(Require(scene, "BombSite_B").position, new Vector3(6f, -3f, 0f), "site B");
 

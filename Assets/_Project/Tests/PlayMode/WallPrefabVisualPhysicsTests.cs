@@ -72,7 +72,9 @@ namespace AngleZero.Tests
             yield return null;
             yield return null;
 
-            GameObject source = GameObject.Find("DestructibleWall_Generated");
+            GameObject source = GameObject
+                .Find("Stage12_6_DestructibleWalls_Generated")
+                ?.GetComponentInChildren<DestructibleWall>()?.gameObject;
             Assert.IsNotNull(source, "The scene must contain an instance of the actual DestructibleWall.prefab.");
 
             Vector3[] scales =
