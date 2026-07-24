@@ -1,4 +1,5 @@
 using UnityEngine;
+using AngleZero.Combat;
 using AngleZero.Input;
 
 namespace AngleZero.Objective
@@ -18,8 +19,14 @@ namespace AngleZero.Objective
 
         private Bomb targetBomb;
         private float progress;
+        private HealthComponent health;
 
         public float Progress01 => Mathf.Clamp01(progress / defuseDuration);
+
+        // Lazily fetched (not Awake/Start), matching the pattern already used throughout
+        // Combat/AI/Player. Null (no HealthComponent, e.g. existing test rigs) means "no death
+        // state to check".
+        private HealthComponent Health => health ??= GetComponent<HealthComponent>();
 
         public void SetTargetBomb(Bomb bomb)
         {
@@ -36,6 +43,13 @@ namespace AngleZero.Objective
         public void Tick(float deltaTime, bool interactHeld)
         {
             if (targetBomb == null || targetBomb.IsResolved)
+            {
+                progress = 0f;
+                return;
+            }
+
+            // Phase 3 Step 3-1: a dead Actor cannot defuse (previously nothing checked this).
+            if (Health != null && Health.IsDead)
             {
                 progress = 0f;
                 return;

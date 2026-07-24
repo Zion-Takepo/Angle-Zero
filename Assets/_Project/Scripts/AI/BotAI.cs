@@ -1,5 +1,6 @@
 using UnityEngine;
 using AngleZero.Combat;
+using AngleZero.Team;
 using AngleZero.Vision;
 
 namespace AngleZero.AI
@@ -57,11 +58,17 @@ namespace AngleZero.AI
         public Vector2 FacingDirection => facingDirection;
 
         private HealthComponent ownHealth;
+        private TeamMember ownTeam;
 
         // Lazily fetched (not Awake/Start): a sibling component on the same GameObject, so
         // GetComponent works whenever first asked regardless of Unity lifecycle timing. Null
         // (no HealthComponent at all, e.g. some test rigs) means "no death state to check".
         private HealthComponent OwnHealth => ownHealth ??= GetComponent<HealthComponent>();
+
+        // Same lazy pattern. Null (no TeamMember, e.g. existing test rigs predating Phase 3
+        // Step 3-1) means "no team to check" -- detection falls back to its prior, team-agnostic
+        // behavior so none of those rigs need updating.
+        private TeamMember OwnTeam => ownTeam ??= GetComponent<TeamMember>();
 
         private void Update()
         {
@@ -78,7 +85,16 @@ namespace AngleZero.AI
 
             Vector2 toTarget = targetZones.BodyCenter - (Vector2)transform.position;
 
-            bool canSee = VisionShape.IsPointVisible(
+            // Phase 3 §20.3/§20.19/§20.20: never detect/engage a teammate, and never keep
+            // "seeing" a target that has already died (previously nothing checked the target's
+            // own death at all, so a Bot could keep Engaging/firing at a corpse's hit-zone
+            // position -- harmless against HealthComponent's own IsDead guard, but a real gap
+            // against "死亡済みActorを標的にしない").
+            var targetTeam = targetHealth != null ? targetHealth.GetComponent<TeamMember>() : null;
+            bool sameTeam = OwnTeam != null && targetTeam != null && targetTeam.TeamId == OwnTeam.TeamId;
+            bool targetAlive = targetHealth == null || !targetHealth.IsDead;
+
+            bool canSee = targetAlive && !sameTeam && VisionShape.IsPointVisible(
                 transform.position, facingDirection, targetZones.BodyCenter,
                 visionNearRadius, visionFarConeHalfAngleDegrees, visionFarRange, obstructionMask);
 

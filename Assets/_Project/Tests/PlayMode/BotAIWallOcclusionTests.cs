@@ -55,6 +55,13 @@ namespace AngleZero.Tests
             SetField(bot, "visionFarRange", 15f);
             SetField(bot, "facingDirection", Vector2.right);
 
+            // Driven exclusively by this test's own explicit Tick() calls below -- otherwise the
+            // live Play session's own per-frame Update() loop also ticks this rig across every
+            // yielded frame, racing with the deterministic single/paired-Tick timing these tests
+            // depend on.
+            bot.enabled = false;
+            weapon.enabled = false;
+
             yield return null; // let the wall collider register
 
             bot.Tick(0.02f);
@@ -114,6 +121,9 @@ namespace AngleZero.Tests
             SetField(bot, "preferredRange", 12f);
             SetField(bot, "retreatRange", 1f);
             SetField(bot, "facingDirection", Vector2.right);
+
+            bot.enabled = false;
+            weapon.enabled = false;
 
             yield return null;
 

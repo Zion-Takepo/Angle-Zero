@@ -4,6 +4,7 @@ using AngleZero.Input;
 using AngleZero.Environment;
 using AngleZero.Player;
 using AngleZero.Recon;
+using AngleZero.Team;
 
 namespace AngleZero.Combat
 {
@@ -20,6 +21,7 @@ namespace AngleZero.Combat
         private int? roundsRemainingBacking;
         private float reloadRemaining;
         private HealthComponent ownerHealth;
+        private TeamMember ownerTeam;
 
         /// <summary>Raised whenever a shot actually fires (cooldown/cone consumed), regardless of
         /// hit/miss/wall-block outcome, so a purely visual listener (e.g. a tracer) can draw the
@@ -32,6 +34,26 @@ namespace AngleZero.Combat
         // lifecycle timing. Null (no HealthComponent on this GameObject at all, e.g. many test
         // rigs) simply means "this shooter has no death state to check".
         private HealthComponent OwnerHealth => ownerHealth ??= GetComponent<HealthComponent>();
+
+        // Same lazy pattern. Null (no TeamMember, e.g. existing test rigs predating Phase 3
+        // Step 3-1) means "no team to check" -- IsSameTeam then always reports false, so damage
+        // resolution is unaffected for every rig that doesn't opt into the team system.
+        private TeamMember OwnerTeam => ownerTeam ??= GetComponent<TeamMember>();
+
+        /// <summary>Phase 3 §20.3: no friendly fire. The shot still fires (cooldown/cone/tracer
+        /// unaffected) and still geometrically "hits" a teammate exactly as it would hit anyone
+        /// else -- characters were never colliders in <see cref="LineOfSight"/>'s obstruction
+        /// mask to begin with (only Wall-layer geometry is), so a shot already passes through a
+        /// teammate's position by construction. This check only decides whether that hit deals
+        /// damage.</summary>
+        private bool IsSameTeam(HealthComponent target)
+        {
+            if (OwnerTeam == null || target == null)
+                return false;
+
+            var targetTeam = target.GetComponent<TeamMember>();
+            return targetTeam != null && targetTeam.TeamId == OwnerTeam.TeamId;
+        }
 
         /// <summary>Unarmed while operating the recon drone (spec §6.2), on cooldown,
         /// reloading/out of ammo (magazine/reload system added post-Phase-1; see
@@ -116,7 +138,8 @@ namespace AngleZero.Combat
             RaycastHit2D hit = LineOfSight.Raycast(origin, zoneCenter, obstructionMask);
             if (hit.collider == null)
             {
-                target.ApplyDamage(weapon.bodyDamage, zone);
+                if (!IsSameTeam(target))
+                    target.ApplyDamage(weapon.bodyDamage, zone);
             }
             else
             {
@@ -166,7 +189,8 @@ namespace AngleZero.Combat
             RaycastHit2D hit = LineOfSight.Raycast(origin, zoneCenter, obstructionMask);
             if (hit.collider == null)
             {
-                target.ApplyDamage(weapon.bodyDamage, resolvedZone.Value);
+                if (!IsSameTeam(target))
+                    target.ApplyDamage(weapon.bodyDamage, resolvedZone.Value);
             }
             else
             {

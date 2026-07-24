@@ -59,6 +59,13 @@ namespace AngleZero.Tests
             SetField(bot, "collisionRadius", 0.15f);
             SetField(bot, "blockingMask", blockingMask);
 
+            // Driven exclusively by this test's own explicit Tick() calls below -- otherwise the
+            // live Play session's own per-frame Update() loop also ticks this rig across every
+            // yielded frame, racing with (and sometimes double-counting against) the deterministic
+            // Tick-count-based movement this test depends on.
+            bot.enabled = false;
+            weapon.enabled = false;
+
             yield return null; // let the wall collider register
 
             for (int i = 0; i < 60; i++)
@@ -105,6 +112,9 @@ namespace AngleZero.Tests
             SetField(bot, "facingDirection", Vector2.right);
             SetField(bot, "collisionRadius", 0.15f);
             SetField(bot, "blockingMask", (LayerMask)(1 << LayerMask.NameToLayer(PhysicsLayers.WallBlocking)));
+
+            bot.enabled = false;
+            weapon.enabled = false;
 
             yield return null;
 

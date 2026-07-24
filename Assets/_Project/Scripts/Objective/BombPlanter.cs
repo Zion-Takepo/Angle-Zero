@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using AngleZero.Combat;
 using AngleZero.Input;
 
 namespace AngleZero.Objective
@@ -19,6 +20,7 @@ namespace AngleZero.Objective
 
         private BombSite siteBeingPlanted;
         private float progress;
+        private HealthComponent health;
 
         public float Progress01 => Mathf.Clamp01(progress / plantDuration);
         public Bomb PlantedBomb { get; private set; }
@@ -28,6 +30,11 @@ namespace AngleZero.Objective
         /// the new bomb's OnExploded/OnDefused into round-outcome handling without this class
         /// needing to know anything about rounds.</summary>
         public event Action<Bomb> BombPlanted;
+
+        // Lazily fetched (not Awake/Start), matching the pattern already used throughout
+        // Combat/AI/Player. Null (no HealthComponent, e.g. existing test rigs) means "no death
+        // state to check".
+        private HealthComponent Health => health ??= GetComponent<HealthComponent>();
 
         private void Update()
         {
@@ -39,6 +46,16 @@ namespace AngleZero.Objective
         {
             if (PlantedBomb != null)
                 return;
+
+            // Phase 3 Step 3-1: a dead Actor cannot plant (previously nothing checked this at
+            // all). Treated the same as losing range -- progress resets rather than freezing, so
+            // a corpse can't be left "mid-plant" in a way a later system would need to unwind.
+            if (Health != null && Health.IsDead)
+            {
+                siteBeingPlanted = null;
+                progress = 0f;
+                return;
+            }
 
             BombSite siteInRange = FindSiteInRange();
 

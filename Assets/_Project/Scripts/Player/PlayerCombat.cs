@@ -1,6 +1,7 @@
 using UnityEngine;
 using AngleZero.Combat;
 using AngleZero.Input;
+using AngleZero.Team;
 
 namespace AngleZero.Player
 {
@@ -30,6 +31,14 @@ namespace AngleZero.Player
         [SerializeField] private LayerMask obstructionMask;
         [SerializeField] private GameObject[] potentialTargets;
         [SerializeField] private float targetAcquisitionHalfAngleDegrees = 45f;
+
+        private TeamMember ownTeam;
+
+        // Lazily fetched (not Awake/Start): a sibling component on the same GameObject, matching
+        // the pattern used throughout Combat/AI/Player. Null (no TeamMember at all, e.g. existing
+        // test rigs predating Phase 3 Step 3-1) means "no team to check" -- acquisition falls back
+        // to its prior, team-agnostic behavior so none of those rigs need updating.
+        private TeamMember OwnTeam => ownTeam ??= GetComponent<TeamMember>();
 
         private void Update()
         {
@@ -69,6 +78,12 @@ namespace AngleZero.Player
                 var health = candidate.GetComponent<HealthComponent>();
                 var zones = candidate.GetComponent<CharacterHitZones>();
                 if (health == null || zones == null || health.IsDead)
+                    continue;
+
+                // Phase 3 §20.3: never acquire a teammate as a target. A candidate with no
+                // TeamMember at all (pre-Phase-3 test rig) is treated as fair game, same as before.
+                var candidateTeam = candidate.GetComponent<TeamMember>();
+                if (OwnTeam != null && candidateTeam != null && candidateTeam.TeamId == OwnTeam.TeamId)
                     continue;
 
                 Vector2 toTarget = zones.BodyCenter - (Vector2)transform.position;

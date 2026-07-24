@@ -52,6 +52,13 @@ namespace AngleZero.Player
         /// call it directly without needing a live InputReader to drive the trigger.</summary>
         public bool TryActivate()
         {
+            // Phase 3 Step 3-1: a dead Actor cannot launch the Drone. Previously only the
+            // "currently operating and then dies" path was guarded (above, in Update); a dead
+            // Player who was never operating the Drone could still press the button and launch
+            // one, which this closes.
+            if (Health != null && Health.IsDead)
+                return false;
+
             if (usedThisRound || activeDrone != null)
                 return false;
 
