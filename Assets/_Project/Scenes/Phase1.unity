@@ -6243,7 +6243,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 256
   resolution: 64
-  worldSize: 32
+  worldSize: 44
   hiddenColor: {r: 0, g: 0, b: 0, a: 0.85}
   visibleColor: {r: 0, g: 0, b: 0, a: 0}
 --- !u!212 &1455463420

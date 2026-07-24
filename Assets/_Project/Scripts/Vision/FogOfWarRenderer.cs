@@ -1,4 +1,5 @@
 using UnityEngine;
+using AngleZero.Map;
 using AngleZero.Player;
 
 namespace AngleZero.Vision
@@ -8,6 +9,18 @@ namespace AngleZero.Vision
     /// overlay" from §5.2's last bullet). Implemented as a CPU-computed Texture2D rather than a
     /// stencil-masked shader: cheap at prototype resolution, and its pixels can be read back
     /// directly in automated tests without needing a live Editor session to eyeball the result.
+    ///
+    /// Fix (マップ端でFog of Warが破綻する): the overlay quad used to recenter on the viewer every
+    /// frame, sized only just past farRange (worldSize 32m for a 15m far range). That's enough to
+    /// darken everything within vision-shape distance of the viewer, but the quad itself stops
+    /// existing beyond half its own width from the viewer -- so on this 44m map, whenever the
+    /// viewer wasn't near dead center (i.e. almost always), the far side of the map fell entirely
+    /// outside the quad and rendered with no overlay at all: fully bright, not hidden, regardless
+    /// of actual visibility. The overlay is now fixed over the whole map (via
+    /// MapLayoutCatalog.LaunchMap, the same single source of truth Minimap/Step12_4+ use) instead
+    /// of following the viewer, so it always covers every point on the map. Per-pixel visibility
+    /// still uses the live viewer position/facing (see RefreshNow), so the near-circle/far-cone
+    /// shape and Drone spotlight behavior are unaffected -- only the quad's own placement changed.
     /// </summary>
     [RequireComponent(typeof(SpriteRenderer))]
     public class FogOfWarRenderer : MonoBehaviour
@@ -20,6 +33,8 @@ namespace AngleZero.Vision
         [SerializeField] private LayerMask obstructionMask;
         [SerializeField] private int resolution = 64;
         [SerializeField] private float worldSize = 32f;
+
+        private MapLayoutDefinition Layout => MapLayoutCatalog.LaunchMap;
         [SerializeField] private Color hiddenColor = new Color(0f, 0f, 0f, 0.85f);
         [SerializeField] private Color visibleColor = new Color(0f, 0f, 0f, 0f);
 
@@ -74,9 +89,12 @@ namespace AngleZero.Vision
 
             Vector2 viewerPos = activeViewer.position;
             Vector2 aimDirection = activeViewer.right;
-            transform.position = new Vector3(viewerPos.x, viewerPos.y, transform.position.z);
 
-            lastOrigin = viewerPos - new Vector2(worldSize, worldSize) * 0.5f;
+            // Fixed over the map's own center/extent, not the viewer -- see class remarks.
+            Vector2 overlayCenter = Layout.Center;
+            transform.position = new Vector3(overlayCenter.x, overlayCenter.y, transform.position.z);
+
+            lastOrigin = overlayCenter - new Vector2(worldSize, worldSize) * 0.5f;
             lastStep = worldSize / resolution;
 
             var pixels = new Color[resolution * resolution];

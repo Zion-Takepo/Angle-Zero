@@ -83,7 +83,11 @@ namespace AngleZero.Tests
             fog.RefreshNow();
 
             Assert.That(ReadProperty<bool>(fog, "IsDroneVisionActive"), Is.True);
-            AssertSameXY(fog.transform.position, droneOperator.ActiveDroneTransform.position,
+            // Fix 2 fixed the overlay itself over the whole map instead of recentering it on the
+            // viewer (see FogOfWarRenderer's class remarks), so "centered on the Drone" is now
+            // verified by sampling the actual bright region rather than the overlay's own
+            // transform, which intentionally no longer moves.
+            Assert.That(IsVisible(fog.SampleWorldPosition(droneOperator.ActiveDroneTransform.position)), Is.True,
                 "The bright-region center must be the Drone world position.");
         }
 
@@ -119,8 +123,11 @@ namespace AngleZero.Tests
             cameraFollow.Tick();
             fog.RefreshNow();
 
-            AssertSameXY(fog.transform.position, droneOperator.ActiveDroneTransform.position,
-                "Fog follows the Drone exactly once in world space.");
+            // Fix 2: the overlay's own transform is fixed over the map (see class remarks), so
+            // "follows the Drone" is now verified via the actual bright region, not the overlay's
+            // transform -- there's no offset left to double-add on the fog side at all anymore.
+            Assert.That(IsVisible(fog.SampleWorldPosition(droneOperator.ActiveDroneTransform.position)), Is.True,
+                "Fog follows the Drone in world space.");
             AssertSameXY(Camera.main.transform.position, droneOperator.ActiveDroneTransform.position,
                 "Camera follows the same Drone world position.");
             foreach (KeyValuePair<Transform, Vector3> entry in originalPositions)
@@ -279,7 +286,9 @@ namespace AngleZero.Tests
             cameraFollow.Tick();
             Assert.That(droneOperator.IsOperatingDrone, Is.False, condition);
             Assert.That(ReadProperty<bool>(fog, "IsDroneVisionActive"), Is.False, condition);
-            AssertSameXY(fog.transform.position, player.position, condition);
+            // Fix 2: the overlay's own transform no longer tracks the viewer (see class remarks);
+            // "vision restored to the Player" is now verified via the actual bright region.
+            Assert.That(IsVisible(fog.SampleWorldPosition(player.position)), Is.True, condition);
             AssertSameXY(cameraFollow.transform.position, player.position, condition);
         }
     }
