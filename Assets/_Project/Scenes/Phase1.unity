@@ -2064,11 +2064,6 @@ SpriteRenderer:
   m_CorrespondingSourceObject: {fileID: 1913208202929800795, guid: ebc01ade6d0cd0a44a173160ebf2c4d9, type: 3}
   m_PrefabInstance: {fileID: 1235006927}
   m_PrefabAsset: {fileID: 0}
---- !u!212 &454271766 stripped
-SpriteRenderer:
-  m_CorrespondingSourceObject: {fileID: 7199839261611847159, guid: ebc01ade6d0cd0a44a173160ebf2c4d9, type: 3}
-  m_PrefabInstance: {fileID: 1235006927}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &458011328
 GameObject:
   m_ObjectHideFlags: 0
@@ -3944,6 +3939,11 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 7239406581943662097, guid: 6a3f32fa54a867b4e9f787cc426ab24f, type: 3}
   m_PrefabInstance: {fileID: 880408747}
   m_PrefabAsset: {fileID: 0}
+--- !u!212 &883449506 stripped
+SpriteRenderer:
+  m_CorrespondingSourceObject: {fileID: 6849602219061281506, guid: ebc01ade6d0cd0a44a173160ebf2c4d9, type: 3}
+  m_PrefabInstance: {fileID: 1235006927}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &898521475
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -5016,7 +5016,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: AngleZero.Runtime::AngleZero.Combat.DeathVisualsController
   health: {fileID: 535153675}
   renderersToHide:
-  - {fileID: 454271766}
+  - {fileID: 883449506}
   - {fileID: 454271765}
 --- !u!1001 &1265584911
 PrefabInstance:

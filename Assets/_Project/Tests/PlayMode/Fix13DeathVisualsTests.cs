@@ -59,8 +59,10 @@ namespace AngleZero.Tests
             var player = GameObject.Find("Player");
             Assert.IsNotNull(player);
 
-            var rootRenderer = player.GetComponent<SpriteRenderer>();
-            var headRenderer = player.transform.Find("Head").GetComponent<SpriteRenderer>();
+            // Fix 5: the Player's body sprite lives on BodyPivot (so peeking actually moves it)
+            // and Head is nested under HeadAnchor, not directly on/under the Player root.
+            var rootRenderer = player.transform.Find("BodyPivot").GetComponent<SpriteRenderer>();
+            var headRenderer = player.transform.Find("HeadAnchor/Head").GetComponent<SpriteRenderer>();
             Assert.IsTrue(rootRenderer.enabled);
             Assert.IsTrue(headRenderer.enabled);
 

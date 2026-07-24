@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -51,8 +52,18 @@ namespace AngleZero.EditorTools
             if (controller == null)
                 controller = character.AddComponent<DeathVisualsController>();
 
-            var rootRenderer = character.GetComponent<SpriteRenderer>();
-            var headTransform = character.transform.Find("Head");
+            // Fix 5 moved the Player's body sprite onto its BodyPivot child (so peeking actually
+            // moves it) and Head under HeadAnchor; the Bot is untouched and keeps its sprite
+            // directly on root with Head as a direct child. Check BodyPivot first so this stays
+            // correct for both shapes.
+            var bodyPivotTransform = character.transform.Find("BodyPivot");
+            var rootRenderer = bodyPivotTransform != null
+                ? bodyPivotTransform.GetComponent<SpriteRenderer>()
+                : null;
+            if (rootRenderer == null)
+                rootRenderer = character.GetComponent<SpriteRenderer>();
+            var headTransform = character.GetComponentsInChildren<Transform>(true)
+                .FirstOrDefault(t => t.name == "Head");
             var headRenderer = headTransform != null ? headTransform.GetComponent<SpriteRenderer>() : null;
 
             var renderers = headRenderer != null
