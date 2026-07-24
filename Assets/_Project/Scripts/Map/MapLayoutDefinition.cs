@@ -423,7 +423,7 @@ namespace AngleZero.Map
                     "Cross-connection between the southern room clusters."),
             };
 
-            var fixedStructures = new MapElementDefinition[]
+            var fixedStructures = new List<MapElementDefinition>
             {
                 Fixed(
                     "fixed_perimeter_west", MapElementKind.PerimeterWall,
@@ -451,10 +451,10 @@ namespace AngleZero.Map
                     "South map boundary.", LayoutPrefabKind.Wall, "12-4"),
                 Fixed(
                     "fixed_central_cover", MapElementKind.FixedCover,
-                    0f, 0f, 2f, 1f,
+                    0f, 4f, 2f, 4f,
                     SymmetryMode.SelfSymmetric, "fixed_central_cover",
                     new[] { "region_central_corridor" },
-                    "Axis cover prevents an uninterrupted central sightline.",
+                    "Axis cover blocks dual-site observation while leaving one-metre side passages.",
                     LayoutPrefabKind.Wall, "12-5"),
                 Fixed(
                     "fixed_door_west_north", MapElementKind.Doorway,
@@ -471,6 +471,180 @@ namespace AngleZero.Map
                     "Planned east exterior-to-interior entrance.",
                     LayoutPrefabKind.None, "12-5"),
             };
+
+            AddMirroredFixedPair(
+                fixedStructures,
+                "fixed_cover_site_west", "fixed_cover_site_east",
+                MapElementKind.FixedCover, -8f, 2.5f, 2f, 1f,
+                new[] { "region_site_west" }, new[] { "region_site_east" },
+                "Site-room cover offset from the future objective footprint.");
+            AddMirroredFixedPair(
+                fixedStructures,
+                "fixed_cover_north_west", "fixed_cover_north_east",
+                MapElementKind.FixedCover, -12f, 10f, 2f, 1f,
+                new[] { "region_north_west" }, new[] { "region_north_east" },
+                "Northern room cover with circulation on every side.");
+            AddMirroredFixedPair(
+                fixedStructures,
+                "fixed_cover_south_west", "fixed_cover_south_east",
+                MapElementKind.FixedCover, -12f, -10f, 2f, 1f,
+                new[] { "region_south_west" }, new[] { "region_south_east" },
+                "Southern room cover with circulation on every side.");
+
+            // Vertical room/corridor dividers. Their intervals exclude the two formal
+            // Step 12-6 reservations at y=-8/+8, normal doors at y=-11/+11, and site doors at y=2.
+            AddMirroredFixedPair(
+                fixedStructures,
+                "fixed_interior_vertical_west_south_outer",
+                "fixed_interior_vertical_east_south_outer",
+                MapElementKind.IndoorFixedWall, -4f, -12.75f, 0.3f, 2.5f,
+                new[] { "region_south_west", "region_central_corridor" },
+                new[] { "region_south_east", "region_central_corridor" },
+                "Outer south divider segment.");
+            AddMirroredFixedPair(
+                fixedStructures,
+                "fixed_interior_vertical_west_south_turn",
+                "fixed_interior_vertical_east_south_turn",
+                MapElementKind.IndoorFixedWall, -4f, -10f, 0.3f, 1f,
+                new[] { "region_south_west", "region_central_corridor" },
+                new[] { "region_south_east", "region_central_corridor" },
+                "Short south turn between the normal door and breach reservation.");
+            AddMirroredFixedPair(
+                fixedStructures,
+                "fixed_interior_vertical_west_site_south",
+                "fixed_interior_vertical_east_site_south",
+                MapElementKind.IndoorFixedWall, -4f, -2.75f, 0.3f, 7.5f,
+                new[] { "region_site_west", "region_central_corridor" },
+                new[] { "region_site_east", "region_central_corridor" },
+                "South half of the site-to-central divider.");
+            AddMirroredFixedPair(
+                fixedStructures,
+                "fixed_interior_vertical_west_site_north",
+                "fixed_interior_vertical_east_site_north",
+                MapElementKind.IndoorFixedWall, -4f, 4.75f, 0.3f, 3.5f,
+                new[] { "region_site_west", "region_central_corridor" },
+                new[] { "region_site_east", "region_central_corridor" },
+                "North half of the site-to-central divider.");
+            AddMirroredFixedPair(
+                fixedStructures,
+                "fixed_interior_vertical_west_north_turn",
+                "fixed_interior_vertical_east_north_turn",
+                MapElementKind.IndoorFixedWall, -4f, 10f, 0.3f, 1f,
+                new[] { "region_north_west", "region_central_corridor" },
+                new[] { "region_north_east", "region_central_corridor" },
+                "Short north turn between the breach reservation and normal door.");
+            AddMirroredFixedPair(
+                fixedStructures,
+                "fixed_interior_vertical_west_north_outer",
+                "fixed_interior_vertical_east_north_outer",
+                MapElementKind.IndoorFixedWall, -4f, 12.75f, 0.3f, 2.5f,
+                new[] { "region_north_west", "region_central_corridor" },
+                new[] { "region_north_east", "region_central_corridor" },
+                "Outer north divider segment.");
+
+            // Horizontal dividers create northern and southern room bands. The mirror pairs
+            // leave the Step 12-6 x=-10/+10 intervals, ordinary x=-6/+6 doors, and the
+            // four-metre central connector open.
+            AddMirroredFixedPair(
+                fixedStructures,
+                "fixed_interior_north_west_outer", "fixed_interior_north_east_outer",
+                MapElementKind.IndoorFixedWall, -13.75f, 6f, 4.5f, 0.3f,
+                new[] { "region_north_west", "region_site_west" },
+                new[] { "region_north_east", "region_site_east" },
+                "North outer room divider.");
+            AddMirroredFixedPair(
+                fixedStructures,
+                "fixed_interior_north_west_middle", "fixed_interior_north_east_middle",
+                MapElementKind.IndoorFixedWall, -7.5f, 6f, 2f, 0.3f,
+                new[] { "region_north_west", "region_site_west" },
+                new[] { "region_north_east", "region_site_east" },
+                "North divider between breach and ordinary door.");
+            AddMirroredFixedPair(
+                fixedStructures,
+                "fixed_interior_north_west_inner", "fixed_interior_north_east_inner",
+                MapElementKind.IndoorFixedWall, -3.75f, 6f, 3.5f, 0.3f,
+                new[] { "region_north_connector", "region_central_corridor" },
+                new[] { "region_north_connector", "region_central_corridor" },
+                "North inner turn beside the central connector.");
+            AddMirroredFixedPair(
+                fixedStructures,
+                "fixed_interior_south_west_outer", "fixed_interior_south_east_outer",
+                MapElementKind.IndoorFixedWall, -13.75f, -6f, 4.5f, 0.3f,
+                new[] { "region_south_west", "region_site_west" },
+                new[] { "region_south_east", "region_site_east" },
+                "South outer room divider.");
+            AddMirroredFixedPair(
+                fixedStructures,
+                "fixed_interior_south_west_middle", "fixed_interior_south_east_middle",
+                MapElementKind.IndoorFixedWall, -7.5f, -6f, 2f, 0.3f,
+                new[] { "region_south_west", "region_site_west" },
+                new[] { "region_south_east", "region_site_east" },
+                "South divider between breach and ordinary door.");
+            AddMirroredFixedPair(
+                fixedStructures,
+                "fixed_interior_south_west_inner", "fixed_interior_south_east_inner",
+                MapElementKind.IndoorFixedWall, -3.75f, -6f, 3.5f, 0.3f,
+                new[] { "region_south_connector", "region_central_corridor" },
+                new[] { "region_south_connector", "region_central_corridor" },
+                "South inner turn beside the central connector.");
+
+            AddMirroredFixedPair(
+                fixedStructures,
+                "fixed_door_interior_site_west", "fixed_door_interior_site_east",
+                MapElementKind.Doorway, -4f, 2f, 0.3f, 2f,
+                new[] { "region_site_west", "region_central_corridor" },
+                new[] { "region_site_east", "region_central_corridor" },
+                "Ordinary site-to-central passage.", LayoutPrefabKind.None);
+            AddMirroredFixedPair(
+                fixedStructures,
+                "fixed_door_interior_north_west", "fixed_door_interior_north_east",
+                MapElementKind.Doorway, -4f, 11f, 0.3f, 1f,
+                new[] { "region_north_west", "region_central_corridor" },
+                new[] { "region_north_east", "region_central_corridor" },
+                "Ordinary northern room-to-central passage.", LayoutPrefabKind.None);
+            AddMirroredFixedPair(
+                fixedStructures,
+                "fixed_door_interior_south_west", "fixed_door_interior_south_east",
+                MapElementKind.Doorway, -4f, -11f, 0.3f, 1f,
+                new[] { "region_south_west", "region_central_corridor" },
+                new[] { "region_south_east", "region_central_corridor" },
+                "Ordinary southern room-to-central passage.", LayoutPrefabKind.None);
+            AddMirroredFixedPair(
+                fixedStructures,
+                "fixed_door_interior_north_site_west",
+                "fixed_door_interior_north_site_east",
+                MapElementKind.Doorway, -6f, 6f, 1f, 0.3f,
+                new[] { "region_north_west", "region_site_west" },
+                new[] { "region_north_east", "region_site_east" },
+                "Ordinary north-to-site passage.", LayoutPrefabKind.None);
+            AddMirroredFixedPair(
+                fixedStructures,
+                "fixed_door_interior_south_site_west",
+                "fixed_door_interior_south_site_east",
+                MapElementKind.Doorway, -6f, -6f, 1f, 0.3f,
+                new[] { "region_south_west", "region_site_west" },
+                new[] { "region_south_east", "region_site_east" },
+                "Ordinary south-to-site passage.", LayoutPrefabKind.None);
+            fixedStructures.Add(Fixed(
+                "fixed_door_interior_north_axis", MapElementKind.Doorway,
+                0f, 6f, 4f, 0.3f,
+                SymmetryMode.SelfSymmetric, "fixed_door_interior_north_axis",
+                new[] { "region_central_corridor", "region_north_connector" },
+                "Self-symmetric central-to-north passage.", LayoutPrefabKind.None, "12-5"));
+            fixedStructures.Add(Fixed(
+                "fixed_door_interior_south_axis", MapElementKind.Doorway,
+                0f, -6f, 4f, 0.3f,
+                SymmetryMode.SelfSymmetric, "fixed_door_interior_south_axis",
+                new[] { "region_central_corridor", "region_south_connector" },
+                "Self-symmetric central-to-south passage.", LayoutPrefabKind.None, "12-5"));
+
+            AddMirroredFixedPair(
+                fixedStructures,
+                "reserved_breach_closure_west", "reserved_breach_closure_east",
+                MapElementKind.BuildingExteriorWall, -18f, 0f, 0.3f, 3f,
+                new[] { "region_outdoor_west", "region_site_west" },
+                new[] { "region_outdoor_east", "region_site_east" },
+                "Temporary fixed closure exactly replacing the exterior Step 12-6 reservation.");
 
             var destructibleWalls = new[]
             {
@@ -628,6 +802,48 @@ namespace AngleZero.Map
                 intent,
                 prefabKind,
                 stepId);
+
+        private static void AddMirroredFixedPair(
+            ICollection<MapElementDefinition> definitions,
+            string westId,
+            string eastId,
+            MapElementKind kind,
+            float westX,
+            float y,
+            float width,
+            float height,
+            IEnumerable<string> westRegionIds,
+            IEnumerable<string> eastRegionIds,
+            string intent,
+            LayoutPrefabKind prefabKind = LayoutPrefabKind.Wall)
+        {
+            definitions.Add(Fixed(
+                westId,
+                kind,
+                westX,
+                y,
+                width,
+                height,
+                SymmetryMode.MirroredPair,
+                eastId,
+                westRegionIds,
+                intent,
+                prefabKind,
+                "12-5"));
+            definitions.Add(Fixed(
+                eastId,
+                kind,
+                -westX,
+                y,
+                width,
+                height,
+                SymmetryMode.MirroredPair,
+                westId,
+                eastRegionIds,
+                intent,
+                prefabKind,
+                "12-5"));
+        }
 
         private static DestructibleWallDefinition BreachWall(
             string id,

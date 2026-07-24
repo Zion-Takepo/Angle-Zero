@@ -35,7 +35,8 @@ namespace AngleZero.Tests
             yield return null;
             yield return null;
 
-            GameObject generatedRoot = GameObject.Find("Walls_Generated");
+            GameObject generatedRoot = GameObject.Find("Stage12_4_Generated")
+                ?.transform.Find("OuterWalls")?.gameObject;
             Assert.IsNotNull(generatedRoot);
             GameObject source = generatedRoot.GetComponentInChildren<BoxCollider2D>()?.gameObject;
             Assert.IsNotNull(source, "The scene must contain an instance of the actual Wall.prefab.");

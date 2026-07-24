@@ -211,7 +211,8 @@ namespace AngleZero.Tests
 
         private static GameObject RequireActualWall()
         {
-            GameObject root = RequireGameObject("Walls_Generated");
+            GameObject root = RequireGameObject("Stage12_4_Generated")
+                .transform.Find("OuterWalls").gameObject;
             BoxCollider2D collider = root.GetComponentInChildren<BoxCollider2D>();
             Assert.IsNotNull(collider, "Phase1 must contain an instance of the actual Wall.prefab.");
             return collider.gameObject;

@@ -43,7 +43,7 @@ namespace AngleZero.Tests
             GameObject player = RequireGameObject("Player");
             GameObject bot = RequireGameObject("Bot");
             GameObject cameraObject = RequireGameObject("Main Camera");
-            GameObject stageRoot = RequireGameObject("Walls_Generated");
+            GameObject stageRoot = RequireGameObject("Stage12_4_Generated");
             GameObject destructibleWall = RequireGameObject("DestructibleWall_Generated");
             GameObject bombSiteA = RequireGameObject("BombSite_A");
             GameObject bombSiteB = RequireGameObject("BombSite_B");

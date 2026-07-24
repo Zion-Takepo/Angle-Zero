@@ -75,7 +75,9 @@ namespace AngleZero.Tests
                 south.Position,
             };
             foreach (MapElementDefinition doorway in layout.FixedStructures
-                         .Where(item => item.ElementKind == MapElementKind.Doorway))
+                         .Where(item =>
+                             item.ElementKind == MapElementKind.Doorway &&
+                             item.ConnectedRegionIds.Any(id => id.Contains("outdoor"))))
             {
                 float outwardDirection = Mathf.Sign(doorway.Position.x - layout.Center.x);
                 float entryDepth = doorway.Size.y;

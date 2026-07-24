@@ -100,7 +100,8 @@ namespace AngleZero.Tests
             {
                 player.transform,
                 GameObject.Find("Bot").transform,
-                GameObject.Find("Walls_Generated").transform,
+                GameObject.Find("Stage12_4_Generated").transform,
+                GameObject.Find("Stage12_5_Interior_Generated").transform,
                 GameObject.Find("DestructibleWall_Generated").transform,
                 GameObject.Find("BombSite_A").transform,
                 GameObject.Find("BombSite_B").transform,
@@ -140,14 +141,15 @@ namespace AngleZero.Tests
             Assert.That(visualRadius, Is.EqualTo(detectionRadius).Within(0.001f));
 
             Vector2 center = drone.transform.position;
-            Assert.That(IsVisible(fog.SampleWorldPosition(center + Vector2.up * 4f)), Is.True);
-            Assert.That(IsHidden(fog.SampleWorldPosition(center + Vector2.up * 6f)), Is.True);
+            Vector2 clearDirection = Vector2.down;
+            Assert.That(IsVisible(fog.SampleWorldPosition(center + clearDirection * 4f)), Is.True);
+            Assert.That(IsHidden(fog.SampleWorldPosition(center + clearDirection * 6f)), Is.True);
 
             Camera.main.orthographicSize *= 1.5f;
             fog.RefreshNow();
             Assert.That(ReadProperty<float>(fog, "ActiveVisionRadius"), Is.EqualTo(visualRadius).Within(0.001f));
-            Assert.That(IsVisible(fog.SampleWorldPosition(center + Vector2.up * 4f)), Is.True);
-            Assert.That(IsHidden(fog.SampleWorldPosition(center + Vector2.up * 6f)), Is.True);
+            Assert.That(IsVisible(fog.SampleWorldPosition(center + clearDirection * 4f)), Is.True);
+            Assert.That(IsHidden(fog.SampleWorldPosition(center + clearDirection * 6f)), Is.True);
         }
 
         [UnityTest]
@@ -161,12 +163,13 @@ namespace AngleZero.Tests
             Drone drone = droneOperator.ActiveDroneTransform.GetComponent<Drone>();
 
             var insideGo = new GameObject("Fix20InsideTarget");
-            insideGo.transform.position = drone.transform.position + Vector3.up * 3f;
+            Vector3 clearDirection = Vector3.down;
+            insideGo.transform.position = drone.transform.position + clearDirection * 3f;
             insideGo.AddComponent<CircleCollider2D>();
             var inside = insideGo.AddComponent<Detectable>();
 
             var outsideGo = new GameObject("Fix20OutsideTarget");
-            outsideGo.transform.position = drone.transform.position + Vector3.up * 6f;
+            outsideGo.transform.position = drone.transform.position + clearDirection * 6f;
             outsideGo.AddComponent<CircleCollider2D>();
             var outside = outsideGo.AddComponent<Detectable>();
             yield return null;
@@ -181,7 +184,7 @@ namespace AngleZero.Tests
             int wallLayer = LayerMask.NameToLayer(PhysicsLayers.Wall);
             var wall = new GameObject("Fix20Occluder");
             wall.layer = wallLayer;
-            wall.transform.position = drone.transform.position + Vector3.up * 1.5f;
+            wall.transform.position = drone.transform.position + clearDirection * 1.5f;
             wall.transform.localScale = new Vector3(3f, 0.3f, 1f);
             wall.AddComponent<BoxCollider2D>();
             yield return null;

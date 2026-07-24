@@ -117,7 +117,9 @@ namespace AngleZero.Tests
                 MapLayoutDefinition layout = MapLayoutCatalog.LaunchMap;
                 Transform shell = RequireChild(Require(scene, RootName), "BuildingShell");
                 MapElementDefinition[] doorways = layout.FixedStructures
-                    .Where(item => item.ElementKind == MapElementKind.Doorway)
+                    .Where(item =>
+                        item.ElementKind == MapElementKind.Doorway &&
+                        item.ConnectedRegionIds.Any(id => id.Contains("outdoor")))
                     .OrderBy(item => item.Position.x)
                     .ToArray();
 
@@ -209,11 +211,9 @@ namespace AngleZero.Tests
                 AssertVector3(Require(scene, "BombSite_A").position, new Vector3(6f, 3f, 0f), "site A");
                 AssertVector3(Require(scene, "BombSite_B").position, new Vector3(6f, -3f, 0f), "site B");
 
-                Transform legacyFixedRoot = Require(scene, "Walls_Generated");
-                Transform legacyWall = legacyFixedRoot.GetComponentsInChildren<BoxCollider2D>(true)
-                    .Single().transform;
-                AssertVector3(legacyWall.position, new Vector3(2f, 0f, 0f), "test fixed wall");
-                AssertVector3(legacyWall.localScale, new Vector3(0.3f, 3f, 1f), "test fixed wall scale");
+                Assert.That(scene.GetRootGameObjects().Any(root => root.name == "Walls_Generated"),
+                    Is.False, "Step 12-5 removes the superseded Step 4 fixed-wall root.");
+                Assert.That(Require(scene, "Stage12_5_Interior_Generated"), Is.Not.Null);
 
                 Assert.That(Require(scene, "Main Camera").GetComponent<Camera>(), Is.Not.Null);
                 Assert.That(Require(scene, "FogOfWar").GetComponent("FogOfWarRenderer"), Is.Not.Null);

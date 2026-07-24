@@ -43,6 +43,7 @@ namespace AngleZero.Tests
             SceneManager.LoadScene(0, LoadSceneMode.Single);
             yield return null;
             yield return null; // let every object's Awake/Start run
+            DisableStep125GeometryForPhase1Integration();
 
             var matchManagerGo = GameObject.Find("MatchManager");
             var playerGo = GameObject.Find("Player");
@@ -130,6 +131,7 @@ namespace AngleZero.Tests
             SceneManager.LoadScene(0, LoadSceneMode.Single);
             yield return null;
             yield return null;
+            DisableStep125GeometryForPhase1Integration();
 
             var playerGo = GameObject.Find("Player");
             var siteGo = GameObject.Find("BombSite_A");
@@ -154,6 +156,16 @@ namespace AngleZero.Tests
                 "The real BombDefuser's target should have been auto-assigned by MatchManager's runtime wiring -- if it wasn't, this Tick would be a no-op against a null target.");
 
             UnloadScene();
+        }
+
+        private static void DisableStep125GeometryForPhase1Integration()
+        {
+            // Step 12-5 intentionally blocks the old Player(0,0) -> Bot(0,8) straight shot.
+            // This pre-existing Phase 1 wiring test is not the later full-map integration test,
+            // so keep its original combat-path purpose isolated until that dedicated step.
+            GameObject interior = GameObject.Find("Stage12_5_Interior_Generated");
+            Assert.IsNotNull(interior);
+            interior.SetActive(false);
         }
     }
 }

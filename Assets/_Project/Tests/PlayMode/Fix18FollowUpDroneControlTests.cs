@@ -249,7 +249,8 @@ namespace AngleZero.Tests
             foreach (Transform playerTransform in player.GetComponentsInChildren<Transform>(includeInactive: true))
                 fixedObjects[playerTransform] = playerTransform.position;
             fixedObjects[bot.transform] = bot.transform.position;
-            AddWorldSnapshot(fixedObjects, "Walls_Generated");
+            AddWorldSnapshot(fixedObjects, "Stage12_4_Generated");
+            AddWorldSnapshot(fixedObjects, "Stage12_5_Interior_Generated");
             AddWorldSnapshot(fixedObjects, "DestructibleWall_Generated");
             AddWorldSnapshot(fixedObjects, "BombSite_A");
             AddWorldSnapshot(fixedObjects, "BombSite_B");

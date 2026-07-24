@@ -292,7 +292,7 @@ namespace AngleZero.Tests
         [Test]
         public void TestH_ExistingWorldPlacementsRemainUnchanged()
         {
-            // Later HUD-only work is allowed to serialize Phase1.unity. Guard the Step 12-4
+            // Later map/HUD work is allowed to serialize Phase1.unity. Guard the later-step
             // boundary by checking the actual world placements instead of hashing the entire
             // scene asset, which would also reject unrelated Canvas changes.
             Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
@@ -300,17 +300,16 @@ namespace AngleZero.Tests
             {
                 Transform player = RequireTransform(scene, "Player");
                 Transform bot = RequireTransform(scene, "Bot");
-                Transform fixedWall = RequireTransform(scene, "Walls_Generated")
-                    .GetComponentsInChildren<BoxCollider2D>(true).Single().transform;
                 Transform destructibleWall = RequireTransform(scene, "DestructibleWall_Generated");
                 Transform siteA = RequireTransform(scene, "BombSite_A");
                 Transform siteB = RequireTransform(scene, "BombSite_B");
 
                 AssertVector3(player.position, Vector3.zero, "Player position");
                 AssertVector3(bot.position, new Vector3(0f, 8f, 0f), "Bot position");
-                AssertVector3(fixedWall.position, new Vector3(2f, 0f, 0f), "fixed Wall position");
-                AssertVector3(fixedWall.localScale, new Vector3(0.3f, 3f, 1f),
-                    "fixed Wall scale");
+                Assert.That(scene.GetRootGameObjects().Any(root => root.name == "Walls_Generated"),
+                    Is.False, "Step 12-5 removes the superseded legacy fixed wall.");
+                Assert.IsNotNull(RequireTransform(scene, "Stage12_4_Generated"));
+                Assert.IsNotNull(RequireTransform(scene, "Stage12_5_Interior_Generated"));
                 AssertVector3(destructibleWall.position, new Vector3(-2f, 0f, 0f),
                     "destructible Wall position");
                 AssertVector3(destructibleWall.localScale, new Vector3(0.3f, 3f, 1f),
