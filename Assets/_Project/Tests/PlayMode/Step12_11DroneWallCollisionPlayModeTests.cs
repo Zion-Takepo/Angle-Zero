@@ -202,5 +202,35 @@ namespace AngleZero.Tests
             Assert.That(drone.transform.position.x, Is.LessThan(2.9f),
                 "A single large-deltaTime step must not tunnel the Drone through a thin wall.");
         }
+
+        /// <summary>
+        /// Fix (Droneがカバー際で起動すると身動きが取れなくなる): the Drone launches at the
+        /// Player's position, but Player's collisionRadius (0.15m) is smaller than the Drone's
+        /// (0.2m) -- a Player pressed right up against a wall can still launch a Drone that
+        /// starts already overlapping it. A naive swept CircleCast from an overlapping origin
+        /// reports a same-spot hit for every direction, freezing the Drone in place for the rest
+        /// of the round. This reproduces exactly that launch geometry and confirms the Drone can
+        /// still move away instead of soft-locking.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator DroneLaunchedAlreadyOverlappingAWall_CanStillEscape_InsteadOfFreezingForever()
+        {
+            int wallLayer = LayerMask.NameToLayer(PhysicsLayers.Wall);
+            LayerMask blockingMask = 1 << wallLayer;
+            // Player's own 0.15m collision lets it approach to x=1.849 before a wall whose near
+            // face is at x=1.85. The Drone's larger 0.2m radius means it launches already
+            // overlapping that same wall (its near face reaches x=1.849+0.2=2.049, past 1.85).
+            MakeFixedWall(wallLayer, new Vector3(2f, 0f, 0f), new Vector3(0.3f, 3f, 1f));
+            Drone drone = MakeDrone(blockingMask);
+            drone.transform.position = new Vector3(1.7f, 0f, 0f);
+            yield return null;
+            Assert.That(Physics2D.OverlapCircle(drone.transform.position, 0.2f, blockingMask),
+                Is.Not.Null, "Precondition: the Drone must actually start overlapping the wall.");
+
+            drone.Tick(0.05f, Vector2.left); // away from the wall
+
+            Assert.That(drone.transform.position.x, Is.LessThan(1.7f),
+                "A Drone launched already overlapping a wall must still be able to move away from it.");
+        }
     }
 }

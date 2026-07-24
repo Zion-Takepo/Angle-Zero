@@ -76,11 +76,33 @@ namespace AngleZero.Recon
                 return Vector2.zero;
 
             Vector2 direction = delta / distance;
+
+            // Fix (Droneがカバー際で起動すると身動きが取れなくなる): the Drone launches at the
+            // Player's own position, but the Player's collisionRadius (0.15m) is smaller than the
+            // Drone's (0.2m) -- a Player pressed right up against a wall, which their own
+            // collision happily allows, can still launch a Drone that starts already overlapping
+            // that wall. A CircleCast swept from an already-overlapping origin reports a
+            // same-spot hit for every direction, including ones that would clear it, which would
+            // otherwise freeze the Drone in place for the rest of the round.
+            //
+            // The overlap check below must use a noticeably *smaller* radius than the swept check
+            // (a skin width), not collisionRadius itself: a Drone correctly stopped flush against
+            // a wall by the CircleCast below sits at essentially zero clearance, and re-checking
+            // with the full radius on the very next frame reads that legitimate contact as
+            // "embedded" too -- which silently let the Drone drift through walls it had already
+            // stopped at (caught by this fix's own regression tests). EmbeddedSkinWidth is well
+            // under the 0.05m true overlap from the Player/Drone radius mismatch above, but well
+            // over ordinary floating-point contact noise.
+            if (Physics2D.OverlapCircle(transform.position, collisionRadius - EmbeddedSkinWidth, blockingMask) != null)
+                return delta;
+
             RaycastHit2D hit = Physics2D.CircleCast(
                 transform.position, collisionRadius, direction, distance, blockingMask);
             float allowedDistance = hit.collider != null ? hit.distance : distance;
             return direction * allowedDistance;
         }
+
+        private const float EmbeddedSkinWidth = 0.02f;
 
         public void DestroyByHit()
         {

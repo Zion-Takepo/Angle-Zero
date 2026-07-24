@@ -200,13 +200,6 @@ namespace AngleZero.Tests
             BotAI botAI = bot.GetComponent<BotAI>();
             ConfigureBotOutsideVision(bot, player, new Vector2(0f, 4.2f));
 
-            // This test's purpose is the Bot-detection state machine (does the Drone's mere
-            // presence in range wrongly trigger Engaging), not Step 12-11's new Drone wall
-            // collision -- (0, 4.2) sits right beside Step 12-5's fixed_central_cover at (0, 4),
-            // so the Drone's downward move toward the Bot would otherwise be blocked immediately
-            // at launch by real map geometry this test was never written against.
-            GameObject.Find("Stage12_5_Interior_Generated").SetActive(false);
-
             CharacterHitZones playerZones = player.GetComponent<CharacterHitZones>();
             HealthComponent playerHealth = player.GetComponent<HealthComponent>();
             WeaponController botWeapon = bot.GetComponent<WeaponController>();
