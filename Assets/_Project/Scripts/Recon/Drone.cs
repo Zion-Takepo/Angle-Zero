@@ -17,6 +17,14 @@ namespace AngleZero.Recon
         [SerializeField] private float lightRadius = 5f;
         [SerializeField] private LayerMask visionObstructionMask;
 
+        // Step 12-11: matches this prefab's own hit-detection CircleCollider2D (radius 0.5 at the
+        // 0.4 local scale = 0.2m effective), so the Drone stops at the same footprint a bullet
+        // would need to reach it. blockingMask is Wall + WallBlocking (same as Player/Bot), so
+        // fixed walls, the map perimeter, and a destructible wall's movement-blocking collider
+        // (disabled only once it reaches the large-hole state) all stop the Drone the same way.
+        [SerializeField] private float collisionRadius = 0.2f;
+        [SerializeField] private LayerMask blockingMask;
+
         private static readonly List<Detectable> EmptyList = new();
         private readonly List<Detectable> detected = new();
         private readonly Collider2D[] overlapBuffer = new Collider2D[32];
@@ -51,9 +59,27 @@ namespace AngleZero.Recon
                 return;
 
             remainingTime = Mathf.Max(0f, remainingTime - deltaTime);
-            transform.position += (Vector3)(steer * moveSpeed * deltaTime);
+            transform.position += (Vector3)MoveWithinBounds(steer * moveSpeed * deltaTime);
 
             RefreshDetection();
+        }
+
+        // A single Update() step at the Drone's 8 m/s can be a large discrete jump (worse under
+        // frame-rate dips), so this sweeps a circle along the intended move instead of only
+        // checking the final position -- an OverlapCircle-at-destination check (as Player/Bot use
+        // at their slower speeds) could otherwise let the Drone tunnel clean through a thin wall
+        // within a single frame.
+        private Vector2 MoveWithinBounds(Vector2 delta)
+        {
+            float distance = delta.magnitude;
+            if (distance <= 0f)
+                return Vector2.zero;
+
+            Vector2 direction = delta / distance;
+            RaycastHit2D hit = Physics2D.CircleCast(
+                transform.position, collisionRadius, direction, distance, blockingMask);
+            float allowedDistance = hit.collider != null ? hit.distance : distance;
+            return direction * allowedDistance;
         }
 
         public void DestroyByHit()

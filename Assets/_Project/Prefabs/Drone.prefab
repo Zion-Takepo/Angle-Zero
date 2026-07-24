@@ -148,3 +148,7 @@ MonoBehaviour:
   visionObstructionMask:
     serializedVersion: 2
     m_Bits: 256
+  collisionRadius: 0.2
+  blockingMask:
+    serializedVersion: 2
+    m_Bits: 768
