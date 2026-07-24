@@ -29,6 +29,7 @@ namespace AngleZero.Tests
             "Main Camera",
             "MatchManager",
             "Player",
+            "SoundPerception",
             "Stage12_4_Generated",
             "Stage12_5_Interior_Generated",
             "Stage12_6_DestructibleWalls_Generated",
