@@ -73,3 +73,7 @@ crashlytics-build.properties
 # Temporary auto-generated Android Assets
 /[Aa]ssets/[Ss]treamingAssets/aa.meta
 /[Aa]ssets/[Ss]treamingAssets/aa/*
+
+# Unity batchmode -testResults/-logFile output (see HANDOFF.md §0-5); never committed, always
+# session-local
+/TestResults/
