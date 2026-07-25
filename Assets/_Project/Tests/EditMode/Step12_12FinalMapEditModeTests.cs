@@ -43,6 +43,7 @@ namespace AngleZero.Tests
             "Stage12_5_Interior_Generated",
             "Stage12_6_DestructibleWalls_Generated",
             "TeamRoster",
+            "VisualRefresh_Environment",
         };
 
         [Test]
