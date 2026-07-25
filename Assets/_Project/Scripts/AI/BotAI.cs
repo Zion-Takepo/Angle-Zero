@@ -369,10 +369,35 @@ namespace AngleZero.AI
             MoveWithCollision(moveDirection, patrolSpeed, deltaTime);
         }
 
+        /// <summary>
+        /// Fix 1 (右側防衛Botの見た目上の挙動異常): the single shared movement primitive behind
+        /// follow/patrol/defuse-approach (DoFollowMovement/DoPatrolMovement/
+        /// DoMoveOverrideMovement) now also turns facingDirection/transform.rotation toward the
+        /// direction actually being walked, using the same turn-rate-limited RotateTowards
+        /// Engaging already uses (never an instant snap). Previously only Engaging's own combat
+        /// branch touched facing/rotation at all -- every non-combat movement left both frozen at
+        /// whatever they were at spawn (or last Engaging), for every Bot equally. That's a general
+        /// defect, not a right-side-specific one, but it only reads as visibly "broken" where a
+        /// Bot's spawn facing happens to mismatch its own patrol axis: defender_bot_03 spawns
+        /// facing 180 deg (west) and patrols along the same east-west axis, so the frozen facing
+        /// coincidentally lines up with its movement and the bug is invisible; defender_bot_02
+        /// spawns facing 135 deg (its Site-B doorway-facing angle) while patrolling the same
+        /// horizontal axis, a ~45-135 deg mismatch that reads as the character visibly gliding
+        /// sideways/backwards while "looking" the wrong way. Fixing it at this single shared call
+        /// site (rather than duplicating the rotation logic into each of the three callers, or
+        /// special-casing defender_bot_02) fixes the vision cone's own direction too (Tick()'s
+        /// Searching-state visibility check already reads facingDirection), for every Bot that
+        /// uses this method, on both sides of the map, without touching Spawn/Site
+        /// positions/BotRole/the Step 3-5 defuse state machine at all.
+        /// </summary>
         private void MoveWithCollision(Vector2 direction, float speed, float deltaTime)
         {
             if (direction.sqrMagnitude < 0.0001f)
                 return;
+
+            facingDirection = RotateTowards(facingDirection, direction.normalized, facingTurnRateDegreesPerSecond * deltaTime);
+            float facingAngle = Mathf.Atan2(facingDirection.y, facingDirection.x) * Mathf.Rad2Deg;
+            transform.rotation = Quaternion.Euler(0f, 0f, facingAngle);
 
             Vector3 candidatePosition = transform.position + (Vector3)(direction * speed * deltaTime);
             if (Physics2D.OverlapCircle(candidatePosition, collisionRadius, blockingMask) == null)
