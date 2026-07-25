@@ -23,6 +23,16 @@ namespace AngleZero.AI
     {
         [SerializeField] private LayerMask obstructionMask;
 
+        // Fix (壁角でのBot詰まり): matches PlayerController/BotAI's own shared collisionRadius
+        // default (Step 12-10's own doc: "matches PlayerController's own collisionRadius"). A
+        // zero-width Physics2D.Linecast between two waypoint centers can report "clear" for a
+        // route that actually grazes a wall corner -- the ray itself has no width, but the Bot
+        // walking that same line does. Checking with a Bot-sized CircleCast instead means a route
+        // only counts as usable if a Bot's own collision circle can actually travel it without
+        // clipping anything, so a too-tight corner is rejected in favor of a wider alternate route
+        // when one exists in the graph.
+        [SerializeField] private float actorRadius = 0.15f;
+
         private Transform[] waypoints;
 
         private Transform[] Waypoints => waypoints ??=
@@ -30,7 +40,21 @@ namespace AngleZero.AI
 
         public bool HasWaypoints => Waypoints.Length > 0;
 
-        private bool HasLineOfSight(Vector2 a, Vector2 b) => !Physics2D.Linecast(a, b, obstructionMask);
+        /// <summary>Whether a Bot-sized circle can travel the straight line from <paramref
+        /// name="a"/> to <paramref name="b"/> without clipping anything on <see
+        /// cref="obstructionMask"/> -- exposed publicly so BotAI's own movement can use the exact
+        /// same clearance test to decide when it's safe to turn toward a later waypoint, not just
+        /// this graph's own path-planning.</summary>
+        public bool HasClearPath(Vector2 a, Vector2 b)
+        {
+            Vector2 offset = b - a;
+            float distance = offset.magnitude;
+            if (distance < 0.0001f)
+                return true;
+            return !Physics2D.CircleCast(a, actorRadius, offset / distance, distance, obstructionMask);
+        }
+
+        private bool HasLineOfSight(Vector2 a, Vector2 b) => HasClearPath(a, b);
 
         /// <summary>The closest waypoint this position has an unobstructed line to, falling back
         /// to the nearest waypoint overall if every one of them is currently behind a wall (a

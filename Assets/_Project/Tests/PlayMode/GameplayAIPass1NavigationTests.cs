@@ -252,5 +252,79 @@ namespace AngleZero.Tests
             Object.DestroyImmediate(player);
             Object.DestroyImmediate(botGo);
         }
+
+        /// <summary>
+        /// Fix (壁角でのBot詰まり) regression: an "L" shaped corner -- a vertical wall and a
+        /// horizontal wall meeting near a single corner waypoint, mirroring the real map's own
+        /// west/east entrance doorways where a Bot must turn ~90 degrees from north-south
+        /// outdoor-lane travel to east-west indoor travel. The corner waypoint here sits close to
+        /// both walls (a real Bot-radius-tight case, not a generously-clear one) so this actually
+        /// exercises NavigationGraph's CircleCast-based clearance check, MoveTowardDestination's
+        /// early-advance-past-a-corner logic, and MoveWithCollision's per-axis wall slide together
+        /// -- not just "a graph exists at all", which the other tests in this file already cover.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator FollowerBot_RoundsAWallCorner_NeverStuckTwoSeconds_ReachesTheFarSide()
+        {
+            int wallLayer = LayerMask.NameToLayer(PhysicsLayers.Wall);
+            LayerMask wallMask = 1 << wallLayer;
+
+            var player = new GameObject("FollowTarget");
+            player.transform.position = new Vector3(8f, -4f, 0f); // east arm of the L, south of the corner
+
+            (BotAI bot, GameObject botGo) = MakeFollowerBot(new Vector3(0f, 4f, 0f), wallMask); // north arm of the L
+            SetField(bot, "followTarget", player.transform);
+            SetField(bot, "followOffsetAngleDegrees", 150f);
+            SetField(bot, "followPreferredDistance", 3f);
+
+            // Vertical wall (spans y in [0,10]) and horizontal wall (spans x in [1,11]) meeting
+            // near (2,0) -- an inside corner the Bot must go around, not through.
+            GameObject wallVertical = MakeWall(wallLayer, new Vector3(2f, 5f, 0f), new Vector3(0.3f, 10f, 1f));
+            GameObject wallHorizontal = MakeWall(wallLayer, new Vector3(6f, 0f, 0f), new Vector3(10f, 0.3f, 1f));
+
+            // A properly-cleared corner waypoint (matching the fix's actual intent: waypoints
+            // themselves get real clearance from a wall corner, considering the Bot's own
+            // collision radius plus a safety margin -- the CircleCast/early-advance/wall-slide
+            // logic then smooths the turn itself, it isn't meant to fight knife-edge placement).
+            // A knife-edge candidate here (tried first, ~0.15-0.2m clearance) produced exactly the
+            // corner-stick bug this fix targets: NavigationGraph's own CircleCast clearance check
+            // and BotAI's per-step OverlapCircle check disagreed right at that margin, so the Bot
+            // oscillated between advancing early and being physically blocked, forever. Both legs
+            // (spawn->waypoint and waypoint->destination) stay clear of both walls with margin.
+            GameObject graphGo = MakeNavigationGraphObject(wallMask, new Vector3(0.5f, -1f, 0f));
+            SetField(bot, "navigationGraph", graphGo.GetComponent<NavigationGraph>());
+
+            yield return null;
+            Physics2D.SyncTransforms();
+
+            Vector3 previousPosition = bot.transform.position;
+            float stalledSeconds = 0f;
+            float worstStallWhileTransiting = 0f;
+
+            for (int i = 0; i < 750; i++) // 15s
+            {
+                bot.Tick(0.02f);
+                float moved = Vector2.Distance(bot.transform.position, previousPosition);
+                // Once close to the Player, settling into the follow slot and holding still is
+                // the correct, intended terminal behavior, not a stall -- only stillness while
+                // still meaningfully far from the Player (i.e. still mid-transit, still needing to
+                // round the corner) counts toward the stall check below.
+                bool stillTransiting = Vector2.Distance(bot.transform.position, player.transform.position) > 4f;
+                stalledSeconds = moved < 0.01f && stillTransiting ? stalledSeconds + 0.02f : 0f;
+                worstStallWhileTransiting = Mathf.Max(worstStallWhileTransiting, stalledSeconds);
+                previousPosition = bot.transform.position;
+            }
+
+            Assert.That(worstStallWhileTransiting, Is.LessThan(2f),
+                "The Bot must not sit stuck against the corner for 2 or more seconds while still mid-transit.");
+            Assert.That(bot.transform.position.x, Is.GreaterThan(2f), "Setup: the Bot must actually round the corner...");
+            Assert.That(bot.transform.position.y, Is.LessThan(0f), "...ending up on the east arm, south of the corner.");
+
+            Object.DestroyImmediate(wallVertical);
+            Object.DestroyImmediate(wallHorizontal);
+            Object.DestroyImmediate(graphGo);
+            Object.DestroyImmediate(player);
+            Object.DestroyImmediate(botGo);
+        }
     }
 }

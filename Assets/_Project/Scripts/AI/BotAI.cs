@@ -505,7 +505,20 @@ namespace AngleZero.AI
             }
 
             Vector2 nextNode = activePath[activePathIndex];
-            if (Vector2.Distance(position, nextNode) <= WaypointArrivalDistance)
+            bool reachedNode = Vector2.Distance(position, nextNode) <= WaypointArrivalDistance;
+
+            // Fix (壁角でのBot詰まり): switching only once the Bot's own center comes within
+            // WaypointArrivalDistance of a corner node can require swinging in tight against the
+            // corner itself to satisfy that radius -- tighter than the Bot's own collision circle
+            // can actually clear. As soon as a Bot-sized clear path (navigationGraph's own
+            // CircleCast-based check) to the *following* node already exists -- i.e. the Bot has
+            // rounded the corner enough, even before its center reaches the corner node's exact
+            // position -- advance early instead of cutting closer to the corner than necessary.
+            bool canAdvanceEarly = !reachedNode &&
+                activePathIndex + 1 < activePath.Count &&
+                navigationGraph.HasClearPath(position, activePath[activePathIndex + 1]);
+
+            if (reachedNode || canAdvanceEarly)
             {
                 activePathIndex++;
                 if (activePathIndex >= activePath.Count)
@@ -627,9 +640,25 @@ namespace AngleZero.AI
             float facingAngle = Mathf.Atan2(facingDirection.y, facingDirection.x) * Mathf.Rad2Deg;
             transform.rotation = Quaternion.Euler(0f, 0f, facingAngle);
 
-            Vector3 candidatePosition = transform.position + (Vector3)(direction * speed * deltaTime);
+            Vector3 step = (Vector3)(direction * speed * deltaTime);
+            Vector3 candidatePosition = transform.position + step;
             if (Physics2D.OverlapCircle(candidatePosition, collisionRadius, blockingMask) == null)
+            {
                 transform.position = candidatePosition;
+                return;
+            }
+
+            // Fix (壁角でのBot詰まり): the full diagonal step is blocked (pressed into a wall or
+            // corner) -- try each axis independently and keep whichever one is actually clear,
+            // rather than freezing outright. This slides the Bot along the corridor's own
+            // direction instead of getting wedged the instant its desired heading isn't perfectly
+            // parallel to the wall it's pressed against.
+            Vector3 xOnlyStep = transform.position + new Vector3(step.x, 0f, 0f);
+            Vector3 yOnlyStep = transform.position + new Vector3(0f, step.y, 0f);
+            if (Mathf.Abs(step.x) > 0.0001f && Physics2D.OverlapCircle(xOnlyStep, collisionRadius, blockingMask) == null)
+                transform.position = xOnlyStep;
+            else if (Mathf.Abs(step.y) > 0.0001f && Physics2D.OverlapCircle(yOnlyStep, collisionRadius, blockingMask) == null)
+                transform.position = yOnlyStep;
         }
 
         private static Vector2 RotateTowards(Vector2 current, Vector2 target, float maxDeltaDegrees)

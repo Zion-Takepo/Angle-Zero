@@ -56,6 +56,21 @@ namespace AngleZero.EditorTools
             ("wp_north_connector", new Vector2(0f, 8f)),
             ("wp_south_connector", new Vector2(0f, -8f)),
             ("wp_west_entrance_lane", new Vector2(-20f, 8f)),
+
+            // Fix (壁角でのBot詰まり): fixed_door_west_north/east_north sit exactly on the
+            // building's own exterior wall centerline (x=-18/+18) -- the single sharpest turns on
+            // the map, since a Bot must swing a genuine ~90 degree corner right at that doorway to
+            // go from north-south outdoor-lane travel to east-west indoor travel (or the reverse).
+            // A single waypoint sitting on the corner itself gave routes nothing to actually turn
+            // around: whichever node came after it, the Bot's straight line away from the corner
+            // could clip the flanking wall in the first instants of that turn. These four points
+            // bracket each doorway on its own outdoor and indoor sides -- "入口手前 / (existing
+            // door-center waypoint) / 曲がった先" -- so a route naturally goes lane-side point ->
+            // door center -> room-side point instead of cutting straight through the corner.
+            ("wp_west_entrance_before", new Vector2(-19.5f, 8f)),
+            ("wp_west_entrance_after", new Vector2(-14f, 8f)),
+            ("wp_east_entrance_before", new Vector2(19.5f, 8f)),
+            ("wp_east_entrance_after", new Vector2(14f, 8f)),
         };
 
         public static GameObject Rebuild(Scene scene)
