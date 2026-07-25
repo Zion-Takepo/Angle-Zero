@@ -75,6 +75,13 @@ namespace AngleZero.Round
             bombDefuseAllowedFromBombState = allowed;
         }
 
+        /// <summary>Phase 3 Step 3-6 (spec §20.10/§20.11/§20.12): the round's formal outcome, set
+        /// exactly once by <see cref="TryDeclareRoundEnded"/>. Null until then, so "not yet
+        /// decided" and "decided" are never ambiguous.</summary>
+        public TeamId? Winner { get; private set; }
+        public RoundEndReason? EndReason { get; private set; }
+        public bool IsRoundDecided => Winner.HasValue;
+
         public event Action OnRoundInitialized;
         public event Action OnCountdownStarted;
         public event Action OnRoundStarted;
@@ -82,6 +89,11 @@ namespace AngleZero.Round
         public event Action OnRoundTimeExpired;
         public event Action OnBombPlantedStateEntered;
         public event Action OnRoundEndedStateEntered;
+
+        /// <summary>Carries the winner and reason together, fired at most once per round --
+        /// distinct from <see cref="OnRoundEndedStateEntered"/> (which only announces the bare
+        /// state transition and already existed for Step 3-3/3-5's own force-stop wiring).</summary>
+        public event Action<TeamId, RoundEndReason> OnRoundEndDecided;
 
         private void Start()
         {
@@ -190,6 +202,27 @@ namespace AngleZero.Round
             }
 
             OnRoundEndedStateEntered?.Invoke();
+            return true;
+        }
+
+        /// <summary>Phase 3 Step 3-6: the single entry point that both transitions RoundState to
+        /// Ended AND records the formal outcome, in one atomic call -- so
+        /// Winner/EndReason/IsRoundDecided and CurrentState == Ended can never disagree about
+        /// whether (or why) the round is over. Only Phase3RoundOutcomeController's own
+        /// priority-ordered evaluator calls this. Idempotent by construction: a round already
+        /// decided rejects every further call outright (spec's "勝敗は一度だけ確定"), and
+        /// TryEnterEnded's own Active/BombPlanted-only guard rejects an out-of-order call the same
+        /// way it always has.</summary>
+        public bool TryDeclareRoundEnded(TeamId winner, RoundEndReason reason)
+        {
+            if (IsRoundDecided)
+                return false;
+            if (!TryEnterEnded())
+                return false;
+
+            Winner = winner;
+            EndReason = reason;
+            OnRoundEndDecided?.Invoke(winner, reason);
             return true;
         }
 

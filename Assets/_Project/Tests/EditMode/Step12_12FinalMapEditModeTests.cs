@@ -35,6 +35,7 @@ namespace AngleZero.Tests
             "Phase3BombController",
             "Phase3DefuseCoordinator",
             "Phase3RoundController",
+            "Phase3RoundOutcomeController",
             "Player",
             "SoundPerception",
             "Stage12_4_Generated",
