@@ -50,8 +50,30 @@ namespace AngleZero.Round
         /// complete through this step's own gating, regardless of future state-transition intent.</summary>
         public bool BombPlantAllowed => false;
 
-        /// <summary>Always false in Step 3-3: defusing is Step 3-5's responsibility.</summary>
-        public bool BombDefuseAllowed => false;
+        // Phase 3 Step 3-5: pushed by Phase3BombController's own SetState choke point whenever
+        // BombState changes (see that file's own doc for why this is a push, not a pull -- it
+        // keeps this class from needing to depend on AngleZero.Objective/BombState at all).
+        // Defaults false, matching Step 3-3's original "no formal Bomb system yet" value for
+        // every state before a Bomb is ever Planted.
+        private bool bombDefuseAllowedFromBombState;
+
+        /// <summary>Phase 3 Step 3-5 (spec §20.9): true only while the round is actually
+        /// BombPlanted *and* the Bomb itself is in a defusable state (Planted or Defusing --
+        /// Carried/Planting can't reach BombPlanted at all, and Defused/Exploded are terminal).
+        /// Deliberately checks both, not just RoundState == BombPlanted alone, so a resolved Bomb
+        /// (already Defused or Exploded) can never re-open a defuse window before Step 3-6 moves
+        /// the round on to Ended.</summary>
+        public bool BombDefuseAllowed => CurrentState == RoundState.BombPlanted && bombDefuseAllowedFromBombState;
+
+        /// <summary>Called only by Phase3BombController's own SetState. Not intended for any other
+        /// caller -- public rather than internal only because BombState/Phase3BombController live
+        /// in a different namespace within the same assembly (AngleZero.Objective), matching every
+        /// other cross-namespace wiring in this project (no assembly boundary to enforce with
+        /// `internal`).</summary>
+        public void SetBombDefuseAllowedFromBombState(bool allowed)
+        {
+            bombDefuseAllowedFromBombState = allowed;
+        }
 
         public event Action OnRoundInitialized;
         public event Action OnCountdownStarted;

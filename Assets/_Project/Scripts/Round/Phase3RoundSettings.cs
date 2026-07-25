@@ -16,13 +16,20 @@ namespace AngleZero.Round
         public float DefuseDuration { get; }
         public float ResultDuration { get; }
 
+        /// <summary>Phase 3 Step 3-5 (spec §20.9's initial value, 1.5m): the single source for how
+        /// close a defuser must be to the Bomb. Recorded here -- not re-hardcoded on
+        /// BombDefuser/Phase3DefuseCoordinator -- for the same single-settings-source reason
+        /// BombDuration/DefuseDuration already live here instead of on Bomb/BombDefuser.</summary>
+        public float DefuseRange { get; }
+
         public Phase3RoundSettings(
             float countdownDuration,
             float activeRoundDuration,
             float plantDuration,
             float bombDuration,
             float defuseDuration,
-            float resultDuration)
+            float resultDuration,
+            float defuseRange)
         {
             CountdownDuration = countdownDuration;
             ActiveRoundDuration = activeRoundDuration;
@@ -30,6 +37,7 @@ namespace AngleZero.Round
             BombDuration = bombDuration;
             DefuseDuration = defuseDuration;
             ResultDuration = resultDuration;
+            DefuseRange = defuseRange;
         }
     }
 
@@ -43,6 +51,7 @@ namespace AngleZero.Round
             plantDuration: 3f,
             bombDuration: 35f,
             defuseDuration: 5f,
-            resultDuration: 3f);
+            resultDuration: 3f,
+            defuseRange: 1.5f);
     }
 }

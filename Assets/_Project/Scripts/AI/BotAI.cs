@@ -92,8 +92,33 @@ namespace AngleZero.AI
         // every other optional field above.
         [SerializeField] private Phase3RoundController roundController;
 
+        // Phase 3 Step 3-5 (spec §20.9's "解除中は移動/射撃/巡回/追跡/カバー移動...全て禁止"):
+        // a per-instance freeze, distinct from roundController's round-wide ActionsAllowed gate
+        // above -- only the one defender Bot actually assigned to defuse needs to stop, not the
+        // whole team. Runtime-only (not serialized): Phase3DefuseCoordinator sets/clears it as
+        // assignment changes, so no prefab/scene wiring is needed for it to exist. Checked first
+        // in Tick(), before even ResolveDynamicTarget(), so a suspended Bot's target selection
+        // itself never changes either -- "他目標への切替禁止" falls out for free rather than
+        // needing its own separate guard.
+        public bool ExternalActionsSuspended { get; set; }
+
+        // Phase 3 Step 3-5: an externally-assigned move destination (the Bomb, while a defender
+        // Bot is approaching it to defuse), reusing the exact MoveWithCollision primitive
+        // follow/patrol already use below rather than a new movement system. Takes priority over
+        // followTarget/patrolEnabled while Searching (never overrides Engaging's own combat
+        // movement) -- but unlike those two fields, it's set/cleared at runtime by
+        // Phase3DefuseCoordinator rather than authored once by an Editor bootstrap, since which
+        // Bot (if any) is approaching the Bomb changes over the course of a round.
+        private Transform moveOverrideTarget;
+        [SerializeField] private float moveOverrideStopDistance = 1f;
+
         public BotState State { get; private set; } = BotState.Searching;
         public BotRole Role => role;
+
+        public void SetMoveOverrideTarget(Transform target)
+        {
+            moveOverrideTarget = target;
+        }
 
         /// <summary>Exposed for tests to confirm facing freezes once sight is lost, instead of
         /// continuing to silently track the target.</summary>
@@ -124,6 +149,16 @@ namespace AngleZero.AI
             // turning, and firing indefinitely.
             if (OwnHealth != null && OwnHealth.IsDead)
                 return;
+
+            // Phase 3 Step 3-5: the currently-defusing Bot only (see ExternalActionsSuspended's
+            // own doc). Health/TeamRoster/hit-zones/rendering are untouched -- only Tick()'s own
+            // movement/facing/firing is skipped, matching spec's explicit "Healthは有効/被弾可能/
+            // 敵から標的にされる" requirement.
+            if (ExternalActionsSuspended)
+            {
+                weapon.SetTriggerHeld(false);
+                return;
+            }
 
             // Phase 3 §20.4: Initializing/Countdown/Ended freeze every Bot in place -- no
             // movement (combat or follow/patrol alike), no searching, no firing -- while leaving
@@ -255,6 +290,15 @@ namespace AngleZero.AI
         /// as every Bot did before Step 3-2.</summary>
         private void DoNonCombatMovement(float deltaTime)
         {
+            // Phase 3 Step 3-5: an active defuse assignment overrides follow/patrol, mirroring the
+            // "does nothing unless opted in, and only one movement mode ever applies" contract
+            // followTarget/patrolEnabled already established for each other.
+            if (moveOverrideTarget != null)
+            {
+                DoMoveOverrideMovement(deltaTime);
+                return;
+            }
+
             if (followTarget != null)
             {
                 DoFollowMovement(deltaTime);
@@ -263,6 +307,15 @@ namespace AngleZero.AI
 
             if (patrolEnabled)
                 DoPatrolMovement(deltaTime);
+        }
+
+        private void DoMoveOverrideMovement(float deltaTime)
+        {
+            Vector2 toTarget = (Vector2)moveOverrideTarget.position - (Vector2)transform.position;
+            if (toTarget.magnitude <= moveOverrideStopDistance)
+                return; // close enough; Phase3DefuseCoordinator owns the actual defuse-range/occlusion decision
+
+            MoveWithCollision(toTarget.normalized, moveSpeed, deltaTime);
         }
 
         private void DoFollowMovement(float deltaTime)

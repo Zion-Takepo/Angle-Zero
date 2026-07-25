@@ -33,6 +33,19 @@ namespace AngleZero.Objective
             WasDefused = false;
         }
 
+        /// <summary>Phase 3 Step 3-5: the real-play entry point, taking the fuse length explicitly
+        /// rather than relying on <see cref="fuseDuration"/>'s own inspector-configured default
+        /// (30s, a Step 3-4 placeholder never meant to be the formal value). Phase3BombController
+        /// always calls this with <c>Phase3RoundSettingsCatalog.Default.BombDuration</c> (35s) on
+        /// plant completion -- <see cref="fuseDuration"/> stays only as the parameterless
+        /// <see cref="Arm()"/>'s own default, which existing prototype-only rigs (BombDefuserTests)
+        /// still use in isolation.</summary>
+        public void Arm(float duration)
+        {
+            fuseDuration = duration;
+            Arm();
+        }
+
         public void Tick(float deltaTime)
         {
             if (resolved)

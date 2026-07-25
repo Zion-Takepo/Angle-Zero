@@ -196,6 +196,7 @@ MonoBehaviour:
   patrolPointB: {x: 0, y: 0, z: 0}
   patrolSpeed: 1.5
   roundController: {fileID: 0}
+  moveOverrideStopDistance: 1
 --- !u!1 &5550735519658333585
 GameObject:
   m_ObjectHideFlags: 0

@@ -50,10 +50,19 @@ namespace AngleZero.Objective
         public Vector3? PlantedPosition { get; private set; }
         public Bomb PlantedBomb { get; private set; }
 
+        /// <summary>Phase 3 Step 3-5: the single real-time source for the armed Bomb's countdown
+        /// (spec §20.5's 35s). 0 before a Bomb exists or once it has resolved.</summary>
+        public float BombRemaining => PlantedBomb != null ? PlantedBomb.RemainingFuse : 0f;
+        public bool IsBombResolved => PlantedBomb == null || PlantedBomb.IsResolved;
+
         public event Action OnPlantStarted;
         public event Action OnPlantCancelled;
         public event Action OnBombPlanted;
         public event Action<BombState> OnBombStateChanged;
+        public event Action OnDefuseStarted;
+        public event Action OnDefuseCancelled;
+        public event Action OnBombDefused;
+        public event Action OnBombExploded;
 
         private void OnEnable()
         {
@@ -269,6 +278,7 @@ namespace AngleZero.Objective
             PlantedSiteId = site;
             PlantedPosition = target.PlantAnchor.position;
             PlantedBomb = SpawnOrActivateBomb(target);
+            PlantedBomb.Arm(settings.BombDuration);
 
             CandidateSiteId = null;
             SetState(BombState.Planted);
@@ -284,6 +294,82 @@ namespace AngleZero.Objective
             return bomb;
         }
 
+        /// <summary>Phase 3 Step 3-5: advances the armed Bomb's fuse (spec §20.5's 35s, spec's own
+        /// "BombPlanted中だけ減少"/"Endedで停止" wording made structural via the RoundState guard
+        /// below rather than a separate Ended-specific branch). Deliberately NOT called from this
+        /// component's own Update() -- once a Phase3DefuseCoordinator is wired (the real scene,
+        /// from this step on) it becomes the sole real-play driver of this method, so the fuse and
+        /// the 5s defuse race it against are always advanced by one caller in one deterministic
+        /// order per frame instead of two independent Update()s racing (see the Coordinator's own
+        /// doc for the full reasoning). Isolated EditMode tests call this directly, exactly like
+        /// this class's own Tick(deltaTime, interactHeld) already is called directly by tests
+        /// rather than through Update().</summary>
+        public void TickBombTimer(float deltaTime)
+        {
+            if (roundController == null || roundController.CurrentState != RoundState.BombPlanted)
+                return;
+            if (PlantedBomb == null || PlantedBomb.IsResolved)
+                return;
+
+            PlantedBomb.Tick(deltaTime);
+
+            if (PlantedBomb.Exploded && CurrentState != BombState.Exploded)
+            {
+                // Legal from either Planted or Defusing (spec's own transition table lists both) --
+                // SetState doesn't need to special-case which one it came from.
+                SetState(BombState.Exploded);
+                OnBombExploded?.Invoke();
+            }
+        }
+
+        /// <summary>Phase 3 Step 3-5 (spec §20.9's start checklist, the structural half of it --
+        /// candidate/range/occlusion/enemy-sighted checks are Phase3DefuseCoordinator's job since
+        /// those need the assigned defender Bot's own position/vision, which this class has no
+        /// reason to know about). Only legal from Planted, matching the spec's allowed
+        /// Planted -> Defusing transition; Carried/Planting/Defusing/Defused/Exploded all reject.</summary>
+        public bool TryStartDefusing()
+        {
+            if (roundController == null || roundController.CurrentState != RoundState.BombPlanted)
+                return false;
+            if (CurrentState != BombState.Planted)
+                return false;
+            if (PlantedBomb == null || PlantedBomb.IsResolved)
+                return false;
+
+            SetState(BombState.Defusing);
+            OnDefuseStarted?.Invoke();
+            return true;
+        }
+
+        /// <summary>Only legal from Defusing (spec's Defusing -> Planted transition); a no-op
+        /// (returns false) once the Bomb has already resolved to Defused/Exploded, so a stray
+        /// cancel request arriving after resolution can never revive/replant it.</summary>
+        public bool CancelDefusing()
+        {
+            if (CurrentState != BombState.Defusing)
+                return false;
+
+            SetState(BombState.Planted);
+            OnDefuseCancelled?.Invoke();
+            return true;
+        }
+
+        /// <summary>Only legal from Defusing (spec's Defusing -> Defused transition). The Bomb's
+        /// own TryDefuse() freezes its remaining-fuse bookkeeping; this method then mirrors that
+        /// into the formal BombState and fires the one Step 3-6-facing event.</summary>
+        public bool CompleteDefuse()
+        {
+            if (CurrentState != BombState.Defusing)
+                return false;
+            if (PlantedBomb == null || PlantedBomb.IsResolved)
+                return false;
+
+            PlantedBomb.TryDefuse();
+            SetState(BombState.Defused);
+            OnBombDefused?.Invoke();
+            return true;
+        }
+
         private void SetState(BombState newState)
         {
             if (CurrentState == newState)
@@ -291,6 +377,15 @@ namespace AngleZero.Objective
 
             CurrentState = newState;
             OnBombStateChanged?.Invoke(newState);
+
+            // Phase 3 Step 3-5: the single choke point that keeps Phase3RoundController.
+            // BombDefuseAllowed in sync (spec: allowed only while BombState is Planted or
+            // Defusing). Pushing a plain bool into Round rather than giving
+            // Phase3RoundController a BombState-typed reference back to this class keeps
+            // AngleZero.Round from needing to depend on AngleZero.Objective at all, avoiding a
+            // two-way namespace dependency even though Objective already depends on Round.
+            roundController?.SetBombDefuseAllowedFromBombState(
+                newState == BombState.Planted || newState == BombState.Defusing);
         }
     }
 }
