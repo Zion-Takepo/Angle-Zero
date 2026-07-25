@@ -1,0 +1,200 @@
+using System;
+using UnityEngine;
+using AngleZero.Player;
+using AngleZero.Team;
+
+namespace AngleZero.Round
+{
+    /// <summary>
+    /// Phase 3 Step 3-3: the single, scene-local owner of round progress (spec §20.4). Deliberately
+    /// a plain scene MonoBehaviour with plain instance fields -- not DontDestroyOnLoad, not static
+    /// -- so a Scene reload (Step 3-9) discards all round state for free, the same reasoning
+    /// TeamRoster (Step 3-1) already documents for itself. Never scans the Scene per frame;
+    /// everything it needs (TeamRoster, the Drone(s) to force-stop on Ended) is wired once via the
+    /// Editor bootstrap.
+    ///
+    /// Every other system (PlayerController, PlayerCombat, PeekController, DroneOperator,
+    /// BombPlanter, BombDefuser, BreachItemUser, BotAI) reads this controller's permission
+    /// properties through an optional serialized reference that defaults to null -- exactly the
+    /// pattern Step 3-2 established for BotAI's own optional TeamRoster/follow/patrol fields, so
+    /// every pre-Phase-3 test rig that never wires a controller keeps behaving exactly as before.
+    /// </summary>
+    public class Phase3RoundController : MonoBehaviour
+    {
+        [SerializeField] private TeamRoster teamRoster;
+        [SerializeField] private DroneOperator[] droneOperatorsToStopOnEnded;
+
+        private readonly Phase3RoundSettings settings = Phase3RoundSettingsCatalog.Default;
+        private bool initialized;
+
+        public RoundState CurrentState { get; private set; } = RoundState.Initializing;
+        public float CountdownRemaining { get; private set; }
+        public float ActiveRoundRemaining { get; private set; }
+        public bool RoundTimeExpired { get; private set; }
+        public TeamRoster Roster => teamRoster;
+
+        /// <summary>3/2/1 while Countdown is running, 0 the rest of the time -- never 0 or 4
+        /// mid-countdown, since CountdownRemaining only ever ranges (0, CountdownDuration] while
+        /// this state is active.</summary>
+        public int CountdownDisplaySeconds =>
+            CurrentState == RoundState.Countdown
+                ? Mathf.Clamp(Mathf.CeilToInt(CountdownRemaining), 1, Mathf.CeilToInt(settings.CountdownDuration))
+                : 0;
+
+        /// <summary>Player/Bot movement, aim, firing, Peek, Breach: allowed only while the round
+        /// is actually live (spec §20.4's Active/BombPlanted rows).</summary>
+        public bool ActionsAllowed => CurrentState == RoundState.Active || CurrentState == RoundState.BombPlanted;
+
+        /// <summary>Always false in Step 3-3: no formal Bomb Carrier/plant system exists yet
+        /// (that's Step 3-4). Deliberately not state-dependent so a stray real plant can never
+        /// complete through this step's own gating, regardless of future state-transition intent.</summary>
+        public bool BombPlantAllowed => false;
+
+        /// <summary>Always false in Step 3-3: defusing is Step 3-5's responsibility.</summary>
+        public bool BombDefuseAllowed => false;
+
+        public event Action OnRoundInitialized;
+        public event Action OnCountdownStarted;
+        public event Action OnRoundStarted;
+        public event Action<RoundState> OnRoundStateChanged;
+        public event Action OnRoundTimeExpired;
+        public event Action OnBombPlantedStateEntered;
+        public event Action OnRoundEndedStateEntered;
+
+        private void Start()
+        {
+            InitializeRound();
+        }
+
+        private void Update()
+        {
+            Tick(Time.deltaTime);
+        }
+
+        /// <summary>Exposed separately from Start so EditMode-style tests (which never enter Play
+        /// and so never fire Start) can drive it directly. Guards against double-initialization --
+        /// a second call (accidental re-entry, or a test calling it explicitly after Start already
+        /// ran) is a no-op.</summary>
+        public void InitializeRound()
+        {
+            if (initialized)
+                return;
+            initialized = true;
+
+            if (teamRoster == null)
+                Debug.LogWarning("Phase3RoundController: no TeamRoster reference wired.");
+            else if (teamRoster.TotalCount(TeamId.Attackers) != 3 || teamRoster.TotalCount(TeamId.Defenders) != 3)
+                Debug.LogWarning("Phase3RoundController: TeamRoster does not report the formal 3v3 roster.");
+
+            CurrentState = RoundState.Initializing;
+            CountdownRemaining = settings.CountdownDuration;
+            ActiveRoundRemaining = settings.ActiveRoundDuration;
+            RoundTimeExpired = false;
+
+            OnRoundInitialized?.Invoke();
+
+            EnterCountdown();
+        }
+
+        /// <summary>Exposed separately from Update so tests can drive round time deterministically,
+        /// matching the Tick(deltaTime) convention already used by MatchManager/WeaponController/
+        /// BotAI throughout this project.</summary>
+        public void Tick(float deltaTime)
+        {
+            switch (CurrentState)
+            {
+                case RoundState.Countdown:
+                    CountdownRemaining = Mathf.Max(0f, CountdownRemaining - deltaTime);
+                    if (CountdownRemaining <= 0f)
+                        EnterActive();
+                    break;
+
+                case RoundState.Active:
+                    if (!RoundTimeExpired)
+                    {
+                        ActiveRoundRemaining = Mathf.Max(0f, ActiveRoundRemaining - deltaTime);
+                        if (ActiveRoundRemaining <= 0f)
+                        {
+                            RoundTimeExpired = true;
+                            OnRoundTimeExpired?.Invoke();
+                        }
+                    }
+                    break;
+
+                // Initializing: transitions out synchronously inside InitializeRound, never ticks.
+                // BombPlanted: the normal round timer is frozen (spec's own BombPlanted DoD);
+                // Step 3-4 owns the Bomb fuse timer separately.
+                // Ended: everything is frozen.
+            }
+        }
+
+        /// <summary>Explicit Step 3-4 entry point (spec's "TryEnterBombPlanted" example). Only
+        /// valid from Active -- rejects Initializing/Countdown/BombPlanted/Ended sources (the
+        /// latter two both being a no-op "already there or terminal" case) without throwing or
+        /// silently corrupting state.</summary>
+        public bool TryEnterBombPlanted()
+        {
+            if (CurrentState != RoundState.Active)
+            {
+                Debug.LogWarning($"Phase3RoundController: rejected BombPlanted transition from {CurrentState}.");
+                return false;
+            }
+
+            SetState(RoundState.BombPlanted);
+            OnBombPlantedStateEntered?.Invoke();
+            return true;
+        }
+
+        /// <summary>Explicit Step 3-6/3-9 entry point. Valid from Active or BombPlanted only;
+        /// forces any in-progress Drone operation to stop (spec's Ended Drone gate) since Ended's
+        /// own permission gate only blocks *new* activation, not an already-running one.</summary>
+        public bool TryEnterEnded()
+        {
+            if (CurrentState != RoundState.Active && CurrentState != RoundState.BombPlanted)
+            {
+                Debug.LogWarning($"Phase3RoundController: rejected Ended transition from {CurrentState}.");
+                return false;
+            }
+
+            SetState(RoundState.Ended);
+
+            if (droneOperatorsToStopOnEnded != null)
+            {
+                foreach (DroneOperator droneOperator in droneOperatorsToStopOnEnded)
+                {
+                    if (droneOperator != null && droneOperator.IsOperatingDrone)
+                        droneOperator.StopOperating();
+                }
+            }
+
+            OnRoundEndedStateEntered?.Invoke();
+            return true;
+        }
+
+        private void EnterCountdown()
+        {
+            SetState(RoundState.Countdown);
+            CountdownRemaining = settings.CountdownDuration;
+            OnCountdownStarted?.Invoke();
+        }
+
+        private void EnterActive()
+        {
+            CountdownRemaining = 0f;
+            SetState(RoundState.Active);
+            OnRoundStarted?.Invoke();
+        }
+
+        /// <summary>Central choke point for every state change: setting the same state twice is a
+        /// silent no-op (no duplicate OnRoundStateChanged), matching spec's "同じStateへの再設定で
+        /// 再発火しない".</summary>
+        private void SetState(RoundState newState)
+        {
+            if (CurrentState == newState)
+                return;
+
+            CurrentState = newState;
+            OnRoundStateChanged?.Invoke(newState);
+        }
+    }
+}

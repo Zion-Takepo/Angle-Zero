@@ -28,6 +28,7 @@ namespace AngleZero.Tests
             SceneManager.LoadScene(0, LoadSceneMode.Single);
             yield return null;
             yield return null;
+            Phase3RoundTestSupport.SkipCountdownIfPresent();
 
             var player = GameObject.Find("Player");
             var wallRoot = GameObject.Find("Stage12_6_DestructibleWalls_Generated");

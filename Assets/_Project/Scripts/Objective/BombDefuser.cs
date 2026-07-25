@@ -1,6 +1,7 @@
 using UnityEngine;
 using AngleZero.Combat;
 using AngleZero.Input;
+using AngleZero.Round;
 
 namespace AngleZero.Objective
 {
@@ -16,6 +17,10 @@ namespace AngleZero.Objective
         [SerializeField] private InputReader input;
         [SerializeField] private float interactRadius = 1.5f;
         [SerializeField] private float defuseDuration = 8f;
+
+        // Phase 3 Step 3-3: optional round gate, same always-false-until-Step-3-5 pattern as
+        // BombPlanter's own roundController field.
+        [SerializeField] private Phase3RoundController roundController;
 
         private Bomb targetBomb;
         private float progress;
@@ -36,7 +41,10 @@ namespace AngleZero.Objective
 
         private void Update()
         {
-            Tick(Time.deltaTime, input != null && input.InteractHeld);
+            bool interactHeld = input != null && input.InteractHeld;
+            if (roundController != null && !roundController.BombDefuseAllowed)
+                interactHeld = false;
+            Tick(Time.deltaTime, interactHeld);
         }
 
         /// <summary>Exposed separately from Update so tests can drive it deterministically.</summary>

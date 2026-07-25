@@ -35,6 +35,7 @@ namespace AngleZero.Tests
             SceneManager.LoadScene(0, LoadSceneMode.Single);
             yield return null;
             yield return null;
+            Phase3RoundTestSupport.SkipCountdownIfPresent();
 
             var canvasGo = GameObject.Find("Canvas");
             Assert.IsNotNull(canvasGo, "Canvas should exist in the scene.");

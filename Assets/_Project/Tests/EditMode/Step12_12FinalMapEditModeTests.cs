@@ -32,6 +32,7 @@ namespace AngleZero.Tests
             "InputManager",
             "Main Camera",
             "MatchManager",
+            "Phase3RoundController",
             "Player",
             "SoundPerception",
             "Stage12_4_Generated",

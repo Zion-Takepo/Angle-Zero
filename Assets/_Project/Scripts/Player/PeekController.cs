@@ -1,5 +1,6 @@
 using UnityEngine;
 using AngleZero.Input;
+using AngleZero.Round;
 
 namespace AngleZero.Player
 {
@@ -24,9 +25,15 @@ namespace AngleZero.Player
         [SerializeField] private float headExtraPeekOffset = 0.3f;
         [SerializeField] private Vector3 peekWorldDirection = Vector3.right;
 
+        // Phase 3 Step 3-3: optional round gate, same null-permissive pattern as PlayerController.
+        [SerializeField] private Phase3RoundController roundController;
+
         private void Update()
         {
-            Apply(input != null && input.PeekHeld);
+            bool peeking = input != null && input.PeekHeld;
+            if (roundController != null && !roundController.ActionsAllowed)
+                peeking = false;
+            Apply(peeking);
         }
 
         /// <summary>Applies (or clears) the peek offset. Split out from Update so tests can drive

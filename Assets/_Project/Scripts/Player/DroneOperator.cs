@@ -2,6 +2,7 @@ using UnityEngine;
 using AngleZero.Combat;
 using AngleZero.Input;
 using AngleZero.Recon;
+using AngleZero.Round;
 
 namespace AngleZero.Player
 {
@@ -16,6 +17,9 @@ namespace AngleZero.Player
     {
         [SerializeField] private InputReader input;
         [SerializeField] private Drone dronePrefab;
+
+        // Phase 3 Step 3-3: optional round gate, same null-permissive pattern as PlayerController.
+        [SerializeField] private Phase3RoundController roundController;
 
         private Drone activeDrone;
         private bool usedThisRound;
@@ -34,6 +38,17 @@ namespace AngleZero.Player
             if (IsOperatingDrone && Health != null && Health.IsDead)
             {
                 StopOperating();
+                return;
+            }
+
+            // Phase 3 §20.21's added gate: Initializing/Countdown block new activation; Ended
+            // additionally force-stops an already-running operation rather than just blocking new
+            // launches (Ended's own TryEnterEnded also force-stops directly, so a Drone launched
+            // moments before Ended is caught either way).
+            if (roundController != null && !roundController.ActionsAllowed)
+            {
+                if (IsOperatingDrone)
+                    StopOperating();
                 return;
             }
 
@@ -57,6 +72,11 @@ namespace AngleZero.Player
             // Player who was never operating the Drone could still press the button and launch
             // one, which this closes.
             if (Health != null && Health.IsDead)
+                return false;
+
+            // Phase 3 Step 3-3: blocks direct TryActivate() calls too (tests, or any future
+            // caller bypassing Update).
+            if (roundController != null && !roundController.ActionsAllowed)
                 return false;
 
             if (usedThisRound || activeDrone != null)

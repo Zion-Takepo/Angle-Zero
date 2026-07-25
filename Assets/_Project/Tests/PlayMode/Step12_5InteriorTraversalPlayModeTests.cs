@@ -30,6 +30,7 @@ namespace AngleZero.Tests
             SceneManager.LoadScene(0, LoadSceneMode.Single);
             yield return null;
             yield return null;
+            Phase3RoundTestSupport.SkipCountdownIfPresent();
             Physics2D.SyncTransforms();
 
             Assert.That(GameObject.Find(InteriorRootName), Is.Not.Null,
@@ -114,6 +115,7 @@ namespace AngleZero.Tests
             SceneManager.LoadScene(0, LoadSceneMode.Single);
             yield return null;
             yield return null;
+            Phase3RoundTestSupport.SkipCountdownIfPresent();
             Physics2D.SyncTransforms();
 
             GameObject interior = GameObject.Find(InteriorRootName);

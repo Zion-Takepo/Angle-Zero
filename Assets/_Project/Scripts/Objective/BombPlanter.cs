@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using AngleZero.Combat;
 using AngleZero.Input;
+using AngleZero.Round;
 
 namespace AngleZero.Objective
 {
@@ -17,6 +18,13 @@ namespace AngleZero.Objective
         [SerializeField] private BombSite[] sites;
         [SerializeField] private Bomb bombPrefab;
         [SerializeField] private float plantDuration = 8f;
+
+        // Phase 3 Step 3-3: optional round gate. No formal Bomb Carrier/plant system exists yet
+        // (Step 3-4), so when wired this always forces interactHeld to false regardless of
+        // RoundState -- see Phase3RoundController.BombPlantAllowed's own doc. Null (every
+        // pre-Phase-3 test, and any direct Tick() call) leaves this component's existing
+        // behavior completely untouched.
+        [SerializeField] private Phase3RoundController roundController;
 
         private BombSite siteBeingPlanted;
         private float progress;
@@ -38,7 +46,10 @@ namespace AngleZero.Objective
 
         private void Update()
         {
-            Tick(Time.deltaTime, input != null && input.InteractHeld);
+            bool interactHeld = input != null && input.InteractHeld;
+            if (roundController != null && !roundController.BombPlantAllowed)
+                interactHeld = false;
+            Tick(Time.deltaTime, interactHeld);
         }
 
         /// <summary>Exposed separately from Update so tests can drive it deterministically.</summary>

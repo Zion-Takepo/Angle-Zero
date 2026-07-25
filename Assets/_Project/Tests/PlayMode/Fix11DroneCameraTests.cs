@@ -36,6 +36,7 @@ namespace AngleZero.Tests
             SceneManager.LoadScene(0, LoadSceneMode.Single);
             yield return null;
             yield return null;
+            Phase3RoundTestSupport.SkipCountdownIfPresent();
 
             var player = GameObject.Find("Player");
             var cameraGo = GameObject.Find("Main Camera");
@@ -99,6 +100,7 @@ namespace AngleZero.Tests
             SceneManager.LoadScene(0, LoadSceneMode.Single);
             yield return null;
             yield return null;
+            Phase3RoundTestSupport.SkipCountdownIfPresent();
 
             var player = GameObject.Find("Player");
             var cameraGo = GameObject.Find("Main Camera");

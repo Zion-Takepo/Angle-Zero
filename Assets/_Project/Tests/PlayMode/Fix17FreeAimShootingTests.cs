@@ -36,6 +36,7 @@ namespace AngleZero.Tests
             SceneManager.LoadScene(0, LoadSceneMode.Single);
             yield return null;
             yield return null;
+            Phase3RoundTestSupport.SkipCountdownIfPresent();
 
             GameObject player = GameObject.Find("Player");
             GameObject bot = GameObject.Find("Bot");

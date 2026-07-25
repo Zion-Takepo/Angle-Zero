@@ -39,6 +39,7 @@ namespace AngleZero.Tests
             SceneManager.LoadScene(0, LoadSceneMode.Single);
             yield return null;
             yield return null;
+            Phase3RoundTestSupport.SkipCountdownIfPresent();
             Physics2D.SyncTransforms();
         }
 
@@ -110,8 +111,12 @@ namespace AngleZero.Tests
             BotAI ai01 = bot01.GetComponent<BotAI>();
 
             // Place the defender directly in front of the follower, within near-circle range.
-            defender.transform.position = bot01.transform.position + (Vector3)((Vector2)bot01.transform.right * 2f);
-            teammate.transform.position = bot01.transform.position + (Vector3)((Vector2)bot01.transform.right * 2.5f);
+            // 1m/1.3m (not the map-scale 2m/2.5m) deliberately stays well clear of the west
+            // outdoor lane's own building_shell_west_01 wall, which sits only 2m further east of
+            // attacker_bot_01's own spawn -- a real generated Step 12-5 wall a first version of
+            // this test placed the defender directly inside of.
+            defender.transform.position = bot01.transform.position + (Vector3)((Vector2)bot01.transform.right * 1f);
+            teammate.transform.position = bot01.transform.position + (Vector3)((Vector2)bot01.transform.right * 1.3f);
             Physics2D.SyncTransforms();
 
             ai01.Tick(0.02f);

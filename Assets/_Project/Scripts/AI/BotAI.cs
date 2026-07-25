@@ -1,5 +1,6 @@
 using UnityEngine;
 using AngleZero.Combat;
+using AngleZero.Round;
 using AngleZero.Team;
 using AngleZero.Vision;
 
@@ -87,6 +88,10 @@ namespace AngleZero.AI
         [SerializeField] private float patrolSpeed = 1.5f;
         private bool patrolHeadingToB;
 
+        // Phase 3 Step 3-3: optional round gate, same null-permissive pattern established for
+        // every other optional field above.
+        [SerializeField] private Phase3RoundController roundController;
+
         public BotState State { get; private set; } = BotState.Searching;
         public BotRole Role => role;
 
@@ -119,6 +124,15 @@ namespace AngleZero.AI
             // turning, and firing indefinitely.
             if (OwnHealth != null && OwnHealth.IsDead)
                 return;
+
+            // Phase 3 §20.4: Initializing/Countdown/Ended freeze every Bot in place -- no
+            // movement (combat or follow/patrol alike), no searching, no firing -- while leaving
+            // TeamRoster registration and Health untouched.
+            if (roundController != null && !roundController.ActionsAllowed)
+            {
+                weapon.SetTriggerHeld(false);
+                return;
+            }
 
             ResolveDynamicTarget();
 

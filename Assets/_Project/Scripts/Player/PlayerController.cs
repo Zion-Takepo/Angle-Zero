@@ -1,6 +1,7 @@
 using UnityEngine;
 using AngleZero.Combat;
 using AngleZero.Input;
+using AngleZero.Round;
 
 namespace AngleZero.Player
 {
@@ -18,6 +19,11 @@ namespace AngleZero.Player
         [SerializeField] private LayerMask blockingMask;
         [SerializeField] private DroneOperator droneOperator;
 
+        // Phase 3 Step 3-3: optional round gate. Null (every pre-Phase-3 test rig) means
+        // "always allowed", matching the exact pattern Step 3-2 established for BotAI's own
+        // optional fields.
+        [SerializeField] private Phase3RoundController roundController;
+
         private HealthComponent health;
 
         // Lazily fetched (not Awake/Start): a sibling component on the same GameObject, so
@@ -30,6 +36,12 @@ namespace AngleZero.Player
             // Fix (死亡時の見た目上の処理漏れ): a character at 0 HP could otherwise keep moving
             // and turning to aim indefinitely.
             if (Health != null && Health.IsDead)
+                return;
+
+            // Phase 3 §20.4: Initializing/Countdown/Ended freeze the Player exactly in place --
+            // no movement, no aim rotation -- while leaving CameraFollow's own strict centering
+            // (§18.3) untouched, since that just reads whatever transform.position already is.
+            if (roundController != null && !roundController.ActionsAllowed)
                 return;
 
             bool operatingDrone = droneOperator != null && droneOperator.IsOperatingDrone;

@@ -34,6 +34,7 @@ namespace AngleZero.Tests
             SceneManager.LoadScene(0, LoadSceneMode.Single);
             yield return null;
             yield return null;
+            Phase3RoundTestSupport.SkipCountdownIfPresent();
 
             GameObject generatedRoot = GameObject.Find("Stage12_4_Generated")
                 ?.transform.Find("OuterWalls")?.gameObject;
@@ -71,6 +72,7 @@ namespace AngleZero.Tests
             SceneManager.LoadScene(0, LoadSceneMode.Single);
             yield return null;
             yield return null;
+            Phase3RoundTestSupport.SkipCountdownIfPresent();
 
             GameObject source = GameObject
                 .Find("Stage12_6_DestructibleWalls_Generated")

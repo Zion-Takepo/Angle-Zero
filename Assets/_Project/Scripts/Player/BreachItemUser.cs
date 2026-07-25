@@ -1,6 +1,7 @@
 using UnityEngine;
 using AngleZero.Environment;
 using AngleZero.Input;
+using AngleZero.Round;
 
 namespace AngleZero.Player
 {
@@ -16,6 +17,9 @@ namespace AngleZero.Player
         [SerializeField] private DestructibleWall[] trackedWalls;
         [SerializeField] private float interactRadius = 1.5f;
 
+        // Phase 3 Step 3-3: optional round gate, same null-permissive pattern as PlayerController.
+        [SerializeField] private Phase3RoundController roundController;
+
         private void Update()
         {
             if (input != null && input.BreachItemPressed)
@@ -25,6 +29,11 @@ namespace AngleZero.Player
         /// <summary>Exposed separately from Update so tests can drive it deterministically.</summary>
         public bool TryUseBreachItem()
         {
+            // Phase 3 Step 3-3: gated here (not just in Update) so a direct call is blocked too,
+            // matching DroneOperator.TryActivate's own pattern.
+            if (roundController != null && !roundController.ActionsAllowed)
+                return false;
+
             DestructibleWall nearest = FindNearestWallInRange();
             if (nearest == null)
                 return false;

@@ -1,6 +1,7 @@
 using UnityEngine;
 using AngleZero.Combat;
 using AngleZero.Input;
+using AngleZero.Round;
 using AngleZero.Team;
 
 namespace AngleZero.Player
@@ -32,6 +33,9 @@ namespace AngleZero.Player
         [SerializeField] private GameObject[] potentialTargets;
         [SerializeField] private float targetAcquisitionHalfAngleDegrees = 45f;
 
+        // Phase 3 Step 3-3: optional round gate, same null-permissive pattern as PlayerController.
+        [SerializeField] private Phase3RoundController roundController;
+
         private TeamMember ownTeam;
 
         // Lazily fetched (not Awake/Start): a sibling component on the same GameObject, matching
@@ -48,6 +52,14 @@ namespace AngleZero.Player
         /// <summary>Exposed separately from Update so tests can drive it deterministically.</summary>
         public void Tick(float deltaTime, bool fireHeld)
         {
+            // Phase 3 §20.4: no firing at all outside Active/BombPlanted -- no trigger, no
+            // cooldown, no tracer, no damage.
+            if (roundController != null && !roundController.ActionsAllowed)
+            {
+                weapon.SetTriggerHeld(false);
+                return;
+            }
+
             weapon.SetTriggerHeld(fireHeld);
 
             if (!fireHeld)

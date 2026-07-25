@@ -45,6 +45,7 @@ namespace AngleZero.Tests
             SceneManager.LoadScene(0, LoadSceneMode.Single);
             yield return null;
             yield return null; // let every object's Awake/Start run
+            Phase3RoundTestSupport.SkipCountdownIfPresent();
             DisableStep125GeometryForPhase1Integration();
 
             var matchManagerGo = GameObject.Find("MatchManager");
@@ -73,6 +74,14 @@ namespace AngleZero.Tests
             typeof(BotAI)
                 .GetField("facingDirection", BindingFlags.Instance | BindingFlags.NonPublic)
                 .SetValue(botAI, Vector2.right);
+
+            // Phase 3 Step 3-2/3-3: the formal roster's other two Defenders now also act (patrol
+            // + engage) once the round is Active, same as "Bot" always did -- irrelevant to this
+            // Phase 1 wiring-chain test (whose whole point is isolating one-directional Player ->
+            // "Bot" fire), and left alone one of them could otherwise reach and kill the
+            // repositioned Player at (0,0) before Player's own shot lands on "Bot".
+            GameObject.Find("DefenderBot02").GetComponent<BotAI>().enabled = false;
+            GameObject.Find("DefenderBot03").GetComponent<BotAI>().enabled = false;
 
             // MatchManager should have auto-started (its own Start()) into round 1's prep phase.
             Assert.That(matchManager.CurrentRoundNumber, Is.EqualTo(1));
@@ -150,6 +159,7 @@ namespace AngleZero.Tests
             SceneManager.LoadScene(0, LoadSceneMode.Single);
             yield return null;
             yield return null;
+            Phase3RoundTestSupport.SkipCountdownIfPresent();
             DisableStep125GeometryForPhase1Integration();
 
             var playerGo = GameObject.Find("Player");
