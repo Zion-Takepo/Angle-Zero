@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using AngleZero.Combat;
 using AngleZero.Round;
@@ -62,6 +63,36 @@ namespace AngleZero.AI
 
         // Metadata only (see BotRole's own doc) -- never branches Tick()'s own logic.
         [SerializeField] private BotRole role;
+
+        // Gameplay AI Pass 1: optional hand-placed Navigation Graph for this fixed map (see
+        // NavigationGraph's own doc). Null (the default, and every pre-Pass-1 test rig) means "no
+        // graph wired" -- MoveTowardDestination falls back to a direct line exactly as
+        // DoFollowMovement/DoPatrolMovement always did, so nothing behaves differently unless a
+        // scene bootstrap explicitly wires this field.
+        [SerializeField] private NavigationGraph navigationGraph;
+
+        // Runtime-only path-following state for MoveTowardDestination -- never authored on a
+        // prefab/scene, always starts null/zero.
+        private List<Vector2> activePath;
+        private int activePathIndex;
+        private Vector2? pathDestination;
+        private float stuckCheckTimer;
+        private Vector2 stuckReferencePosition;
+
+        // Fix (味方Botの壁詰まり): the specific waypoint node the Bot was stuck against the last
+        // time TrackStuck fired, so the freshly recomputed path doesn't immediately re-target the
+        // very same node (e.g. re-approaching the same wall corner from a marginally different
+        // angle after the rebuild, and getting stuck again). Temporary, not a permanent
+        // exclusion -- it expires on its own after AvoidedWaypointDurationSeconds.
+        private Vector2? avoidedWaypointPosition;
+        private float avoidedWaypointTimer;
+
+        private const float WaypointArrivalDistance = 0.35f;
+        private const float PathDestinationRebuildThreshold = 0.5f;
+        private const float StuckCheckIntervalSeconds = 1f;
+        private const float StuckDistanceThreshold = 0.2f;
+        private const float AvoidedWaypointDurationSeconds = 5f;
+        private const float AvoidedWaypointMatchTolerance = 0.5f;
 
         // Phase 3 §20.19: ally-follow movement, used only while Searching (never overrides
         // Engaging's approach/retreat combat movement below). Null (the default) means "not a
@@ -344,17 +375,63 @@ namespace AngleZero.AI
             Vector2 toFollowTarget = followPosition - botPosition;
             float distance = toFollowTarget.magnitude;
 
-            Vector2 moveDirection;
-            float speed = moveSpeed;
-            if (distance > followRejoinDistance)
+            // Gameplay AI Pass 1: a routed detour around a wall can bring the Bot within
+            // followRejoinDistance of the Player's own straight-line position -- and even give it
+            // a momentarily clear direct line to the Player -- well before it has actually
+            // finished walking back down to the Player's vicinity (e.g. right as it passes an
+            // elevated doorway waypoint, which can see over/around the wall from up there even
+            // though the Bot's own feet haven't rounded it yet). Re-deriving line-of-sight fresh
+            // from the Bot's current position each tick was tried and rejected here for exactly
+            // that reason -- it can flip "clear" from a transient, in-between vantage point,
+            // dropping the Bot into close-range slot-seeking (a different target position
+            // entirely) mid-detour.
+            //
+            // Gating on activePath.Count > 1 specifically (rather than merely activePath != null)
+            // matters too: when there was never any obstruction to begin with, GetPath's own
+            // fast path returns a trivial single-node [destination] "path" -- Count == 1 -- and
+            // that ordinary case must still hand off to close-range slot-seeking the moment
+            // distance drops to followRejoinDistance, exactly like every pre-Pass-1 Bot, rather
+            // than being forced to keep walking to the Player's exact position first. Only a
+            // genuine multi-node detour (Count > 1, meaning at least one real waypoint was
+            // interposed) needs to keep running MoveTowardDestination past that point, all the way
+            // through its own final leg back down to the Player.
+            bool navigationGraphActive = navigationGraph != null && navigationGraph.HasWaypoints;
+            bool routingStillInProgress =
+                navigationGraphActive &&
+                activePath != null && activePath.Count > 1 && pathDestination.HasValue &&
+                Vector2.Distance(pathDestination.Value, followPosition) <= PathDestinationRebuildThreshold;
+
+            // Fix (味方Botの壁詰まり): the two checks above alone only ever route while the Bot is
+            // farther than followRejoinDistance (8m) away, or already mid-detour. In real play a
+            // follower normally sits well inside that range (2-8m, the whole point of "following"),
+            // so a wall stepping between Bot and Player at ordinary follow distance -- e.g. the
+            // Player hugging a wall and turning a corner while the Bot is still on the near side --
+            // previously fell straight into the close-range slot-seeking branch below, which has no
+            // wall awareness at all: it just walks toward an offset near the Player's exact position
+            // and gets physically stopped by whatever wall is in the way, forever (nothing there
+            // ever calls MoveTowardDestination, so TrackStuck's own periodic recompute never even
+            // runs). Checking for a wall directly between Bot and Player, independent of distance,
+            // routes that case through the Navigation Graph too.
+            bool wallBetweenBotAndPlayer =
+                navigationGraphActive && Physics2D.Linecast(botPosition, followPosition, blockingMask);
+
+            if (distance > followRejoinDistance || wallBetweenBotAndPlayer || routingStillInProgress)
             {
-                // §20.19 "8m以上離れたら再合流優先": ignore the offset slot and head straight in,
-                // with a small speed boost (Fix 3) -- otherwise a Player moving away in a straight
-                // line at the same moveSpeed can never actually be caught back up to.
-                moveDirection = distance > 0.0001f ? toFollowTarget.normalized : Vector2.zero;
-                speed = moveSpeed * rejoinSpeedMultiplier;
+                // §20.19 "8m以上離れたら再合流優先": head back in with a small speed boost (Fix 3) --
+                // otherwise a Player moving away in a straight line at the same moveSpeed can never
+                // actually be caught back up to. Gameplay AI Pass 1: routed through
+                // MoveTowardDestination so a follower cut off from the Player by a wall (e.g. it
+                // stayed behind while the Player breached into a room) detours through a doorway via
+                // the Navigation Graph, instead of walking straight at the Player and stalling
+                // against the wall between them.
+                MoveTowardDestination(followPosition, moveSpeed * rejoinSpeedMultiplier, deltaTime);
+                return;
             }
-            else if (distance < followMinDistance - followMinDistanceHysteresis)
+
+            ClearActivePath();
+
+            Vector2 moveDirection;
+            if (distance < followMinDistance - followMinDistanceHysteresis)
             {
                 // Too close (including fully overlapping the followed Actor): back off directly
                 // rather than aiming for the rotated slot, so the Bot never sits on top of it.
@@ -376,7 +453,7 @@ namespace AngleZero.AI
                 moveDirection = toDesiredPosition.magnitude > 0.3f ? toDesiredPosition.normalized : Vector2.zero;
             }
 
-            MoveWithCollision(moveDirection, speed, deltaTime);
+            MoveWithCollision(moveDirection, moveSpeed, deltaTime);
         }
 
         private void DoPatrolMovement(float deltaTime)
@@ -387,11 +464,137 @@ namespace AngleZero.AI
             {
                 patrolHeadingToB = !patrolHeadingToB;
                 waypoint = patrolHeadingToB ? (Vector2)patrolPointB : (Vector2)patrolPointA;
-                toWaypoint = waypoint - (Vector2)transform.position;
             }
 
-            Vector2 moveDirection = toWaypoint.sqrMagnitude > 0.0001f ? toWaypoint.normalized : Vector2.zero;
-            MoveWithCollision(moveDirection, patrolSpeed, deltaTime);
+            // Gameplay AI Pass 1: routed through MoveTowardDestination so a defender whose patrol
+            // leg crosses into another room (e.g. defender_bot_03's central patrol point) detours
+            // through a doorway via the Navigation Graph instead of walking straight into the wall
+            // between its two patrol points.
+            MoveTowardDestination(waypoint, patrolSpeed, deltaTime);
+        }
+
+        /// <summary>
+        /// Gameplay AI Pass 1: shared destination-seeking movement for follow-rejoin and patrol.
+        /// Routes through <see cref="navigationGraph"/> when one is wired, so a destination on the
+        /// far side of a wall is reached via the Navigation Graph's own waypoint chain instead of a
+        /// straight line that would just walk the Bot into that wall and stall; falls back to a
+        /// direct line (the only behavior that ever existed before this pass) when no graph is
+        /// wired, so every pre-Pass-1 rig/test keeps behaving identically.
+        /// </summary>
+        private void MoveTowardDestination(Vector2 destination, float speed, float deltaTime)
+        {
+            if (navigationGraph == null || !navigationGraph.HasWaypoints)
+            {
+                MoveDirect(destination, speed, deltaTime);
+                return;
+            }
+
+            Vector2 position = transform.position;
+            bool destinationChanged =
+                pathDestination == null ||
+                Vector2.Distance(pathDestination.Value, destination) > PathDestinationRebuildThreshold;
+            if (destinationChanged || activePath == null || activePathIndex >= activePath.Count)
+                BuildPath(position, destination);
+
+            TrackStuck(position, deltaTime);
+
+            if (activePath == null || activePath.Count == 0)
+            {
+                MoveDirect(destination, speed, deltaTime); // empty graph result: fall back to a direct line
+                return;
+            }
+
+            Vector2 nextNode = activePath[activePathIndex];
+            if (Vector2.Distance(position, nextNode) <= WaypointArrivalDistance)
+            {
+                activePathIndex++;
+                if (activePathIndex >= activePath.Count)
+                {
+                    // Routed all the way to the final node -- close the last short gap directly
+                    // rather than reporting "arrived" and freezing just inside the arrival radius
+                    // (which could sit outside a caller's own, tighter arrival check, e.g.
+                    // DoPatrolMovement's 0.2m patrol-point flip). Clearing activePath here (rather
+                    // than leaving it non-null with an out-of-range index) also gives callers like
+                    // DoFollowMovement's own IsRoutingInProgress a reliable "the routed detour has
+                    // actually finished" signal, distinct from merely having *a* clear line from
+                    // some in-between point along the route.
+                    activePath = null;
+                    pathDestination = null;
+                    MoveDirect(destination, speed, deltaTime);
+                    return;
+                }
+                nextNode = activePath[activePathIndex];
+            }
+
+            MoveDirect(nextNode, speed, deltaTime);
+        }
+
+        private void MoveDirect(Vector2 target, float speed, float deltaTime)
+        {
+            Vector2 direction = target - (Vector2)transform.position;
+            MoveWithCollision(direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector2.zero, speed, deltaTime);
+        }
+
+        private void BuildPath(Vector2 from, Vector2 to)
+        {
+            pathDestination = to;
+            activePath = navigationGraph.GetPath(from, to);
+            activePathIndex = 0;
+
+            // Fix (味方Botの壁詰まり): skip straight past a node we were just stuck against (still
+            // within its temporary avoidance window) rather than immediately re-targeting the same
+            // spot -- NearestUsableWaypoint has no notion of "recently failed", so without this a
+            // Bot stuck at a wall corner can rebuild onto the exact same node every
+            // StuckCheckIntervalSeconds and never actually change course.
+            if (avoidedWaypointPosition.HasValue && avoidedWaypointTimer > 0f &&
+                activePath.Count > 1 &&
+                Vector2.Distance(activePath[0], avoidedWaypointPosition.Value) <= AvoidedWaypointMatchTolerance)
+            {
+                activePathIndex = 1;
+            }
+
+            stuckCheckTimer = 0f;
+            stuckReferencePosition = from;
+        }
+
+        /// <summary>Forces a fresh path request once a full StuckCheckIntervalSeconds passes with
+        /// under StuckDistanceThreshold of actual progress -- e.g. a waypoint chain that was valid
+        /// when built but got physically blocked mid-traversal (a teammate standing in the doorway,
+        /// a destructible wall that closed back up). Without this, a Bot stuck against an obstacle
+        /// would otherwise keep re-aiming at the same unreachable node forever.</summary>
+        private void TrackStuck(Vector2 position, float deltaTime)
+        {
+            if (avoidedWaypointPosition.HasValue)
+            {
+                avoidedWaypointTimer -= deltaTime;
+                if (avoidedWaypointTimer <= 0f)
+                    avoidedWaypointPosition = null;
+            }
+
+            stuckCheckTimer += deltaTime;
+            if (stuckCheckTimer < StuckCheckIntervalSeconds)
+                return;
+
+            float moved = Vector2.Distance(position, stuckReferencePosition);
+            stuckCheckTimer = 0f;
+            stuckReferencePosition = position;
+            if (moved < StuckDistanceThreshold && pathDestination.HasValue)
+            {
+                // Fix (味方Botの壁詰まり): remember the node we just failed to reach *before*
+                // rebuilding, so BuildPath above can steer away from immediately re-targeting it.
+                if (activePath != null && activePathIndex < activePath.Count)
+                {
+                    avoidedWaypointPosition = activePath[activePathIndex];
+                    avoidedWaypointTimer = AvoidedWaypointDurationSeconds;
+                }
+                BuildPath(position, pathDestination.Value);
+            }
+        }
+
+        private void ClearActivePath()
+        {
+            activePath = null;
+            pathDestination = null;
         }
 
         /// <summary>

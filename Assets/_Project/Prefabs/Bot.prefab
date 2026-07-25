@@ -186,6 +186,7 @@ MonoBehaviour:
   facingDirection: {x: 1, y: 0}
   roster: {fileID: 0}
   role: 0
+  navigationGraph: {fileID: 0}
   followTarget: {fileID: 0}
   followPreferredDistance: 3
   followMinDistance: 2
