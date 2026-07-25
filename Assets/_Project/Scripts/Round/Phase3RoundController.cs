@@ -26,6 +26,7 @@ namespace AngleZero.Round
 
         private readonly Phase3RoundSettings settings = Phase3RoundSettingsCatalog.Default;
         private bool initialized;
+        private bool rosterValidated;
 
         public RoundState CurrentState { get; private set; } = RoundState.Initializing;
         public float CountdownRemaining { get; private set; }
@@ -115,11 +116,6 @@ namespace AngleZero.Round
                 return;
             initialized = true;
 
-            if (teamRoster == null)
-                Debug.LogWarning("Phase3RoundController: no TeamRoster reference wired.");
-            else if (teamRoster.TotalCount(TeamId.Attackers) != 3 || teamRoster.TotalCount(TeamId.Defenders) != 3)
-                Debug.LogWarning("Phase3RoundController: TeamRoster does not report the formal 3v3 roster.");
-
             CurrentState = RoundState.Initializing;
             CountdownRemaining = settings.CountdownDuration;
             ActiveRoundRemaining = settings.ActiveRoundDuration;
@@ -130,11 +126,37 @@ namespace AngleZero.Round
             EnterCountdown();
         }
 
+        /// <summary>Core Gameplay Rework 1-1, Fix B: validates the roster on the first <see
+        /// cref="Tick"/> rather than inside <see cref="InitializeRound"/> (i.e. Start()). Unity does
+        /// not guarantee Start() call order across different GameObjects, so this controller's own
+        /// Start() could legitimately run before one or more of the six TeamMember.Start() calls that
+        /// register into the roster -- reading TotalCount() synchronously inside InitializeRound()
+        /// raced that order and produced a false-positive "not 3v3" warning on a real scene, even
+        /// though registration always finishes correctly before the round is ever Active. Every
+        /// GameObject's Start() (across the whole Scene) is guaranteed to run before any GameObject's
+        /// first Update() in the same frame, so deferring the check to the first Tick() -- called
+        /// from Update() -- observes the roster only once every Start() has already run, while still
+        /// catching a genuine, persistent shortfall (e.g. a test rig that never wires the full 3v3
+        /// roster at all) exactly as before.</summary>
+        private void ValidateRosterOnce()
+        {
+            if (rosterValidated)
+                return;
+            rosterValidated = true;
+
+            if (teamRoster == null)
+                Debug.LogWarning("Phase3RoundController: no TeamRoster reference wired.");
+            else if (teamRoster.TotalCount(TeamId.Attackers) != 3 || teamRoster.TotalCount(TeamId.Defenders) != 3)
+                Debug.LogWarning("Phase3RoundController: TeamRoster does not report the formal 3v3 roster.");
+        }
+
         /// <summary>Exposed separately from Update so tests can drive round time deterministically,
         /// matching the Tick(deltaTime) convention already used by MatchManager/WeaponController/
         /// BotAI throughout this project.</summary>
         public void Tick(float deltaTime)
         {
+            ValidateRosterOnce();
+
             switch (CurrentState)
             {
                 case RoundState.Countdown:
