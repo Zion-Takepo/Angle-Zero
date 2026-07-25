@@ -195,7 +195,7 @@ namespace AngleZero.Tests
             // defender_bot_02 into Engaging, where TickApproach's own "not mid-fight" condition
             // never lets it start defusing -- retreat the Player first, mirroring
             // Step3_5DefuseSceneIntegrationTests' own PlantAtSiteA helper.
-            player.transform.position += new Vector3(0f, 30f, 0f);
+            player.transform.position += new Vector3(0f, 100f, 0f);
             Physics2D.SyncTransforms();
 
             GameObject bot = GameObject.Find("DefenderBot02");

@@ -47,10 +47,24 @@ namespace AngleZero.EditorTools
             GameObject defenderBot02 = CreateOrReplaceBot(scene, botPrefab, "DefenderBot02");
             GameObject defenderBot03 = CreateOrReplaceBot(scene, botPrefab, "DefenderBot03");
 
+            // Fix 3 (味方Botの開始時硬直): at the formal Spawn arrangement -- Player facing 0 deg
+            // (east) at (-20,8), attacker_bot_01/02 at (-20,6)/(-20,10) -- the original +-140 deg
+            // offset (close to directly "behind" the Player, i.e. west) placed both followers'
+            // desired formation slot about 2.3m further west than the Player, into the west
+            // outdoor lane's own tight edge (region_outdoor_west is only 4m wide, x -22..-18, with
+            // fixed geometry blocking movement well before its own -22 boundary). Both Bots
+            // visibly walked toward that slot for under half a second and then froze completely,
+            // permanently blocked, for the rest of the round (confirmed via a real-scene
+            // reproduction run sampling position every 0.1s for 5s). +-115 deg keeps the same
+            // "rear-flank" formation intent (still more than 90 deg from directly ahead) while
+            // roughly halving the offset's westward component (~1.3m instead of ~2.3m), which
+            // stays clear of that geometry with margin. Independent judgment, one of the remedies
+            // spec's own Step 3-8-preceding Fix instructions explicitly list ("初期follow offsetを
+            // Spawn配置と整合").
             ConfigureFollowerBot(attackerBot01, roster, player,
-                Spawn("attacker_bot_01"), followOffsetAngleDegrees: -140f);
+                Spawn("attacker_bot_01"), followOffsetAngleDegrees: -115f);
             ConfigureFollowerBot(attackerBot02, roster, player,
-                Spawn("attacker_bot_02"), followOffsetAngleDegrees: 140f);
+                Spawn("attacker_bot_02"), followOffsetAngleDegrees: 115f);
 
             ConfigureDefenderBot(defenderBot02, roster, Spawn("defender_bot_02"), patrolOffset: new Vector3(1.5f, 0f, 0f));
             ConfigureDefenderBot(defenderBot03, roster, Spawn("defender_bot_03"), patrolOffset: new Vector3(-1.5f, 0f, 0f));

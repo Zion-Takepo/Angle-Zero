@@ -72,6 +72,25 @@ namespace AngleZero.AI
         [SerializeField] private float followMinDistance = 2f;
         [SerializeField] private float followRejoinDistance = 8f;
 
+        // Fix 3 (味方Botの開始時後退): the retreat branch below previously fired on the exact
+        // condition `distance < followMinDistance`, with no margin -- a Spawn arrangement that
+        // places a follower exactly followMinDistance away from the Player (as
+        // attacker_bot_01/02's own formal Spawn does, both exactly 2m from the Player) sits right
+        // on that boundary, where ordinary per-frame float noise from the first movement tick can
+        // tip the comparison either way. A small hysteresis band means "at or barely under the
+        // threshold" reads as "close enough, seek the formation slot normally" rather than
+        // "back away" -- retreat now only triggers when genuinely, unambiguously too close.
+        [SerializeField] private float followMinDistanceHysteresis = 0.2f;
+
+        // Fix 3 (Playerとの距離が開きやすい): normal following and combat approach/retreat both
+        // still move at the plain moveSpeed (spec's own "戦闘時の速度を不自然に高速化しない" and
+        // "瞬間移動は禁止" both apply there) -- but moveSpeed alone can never let a follower that
+        // fell behind actually close the gap again while the Player keeps moving at the same
+        // speed in a straight line, since same-speed pursuit never gains ground. This multiplier
+        // applies only in the >followRejoinDistance "re-合流優先" branch below, spec's own
+        // explicitly-called-out exception ("8m超の再合流中だけ小さな追従補正を許可").
+        [SerializeField] private float rejoinSpeedMultiplier = 1.3f;
+
         // Rotates the desired follow slot around followTarget's own facing (its transform.right,
         // the same "facing" convention PlayerController/PlayerCombat already use) rather than a
         // world-fixed offset, so it adapts as the followed Actor turns -- spec §20.19 explicitly
@@ -326,15 +345,21 @@ namespace AngleZero.AI
             float distance = toFollowTarget.magnitude;
 
             Vector2 moveDirection;
+            float speed = moveSpeed;
             if (distance > followRejoinDistance)
             {
-                // §20.19 "8m以上離れたら再合流優先": ignore the offset slot and head straight in.
+                // §20.19 "8m以上離れたら再合流優先": ignore the offset slot and head straight in,
+                // with a small speed boost (Fix 3) -- otherwise a Player moving away in a straight
+                // line at the same moveSpeed can never actually be caught back up to.
                 moveDirection = distance > 0.0001f ? toFollowTarget.normalized : Vector2.zero;
+                speed = moveSpeed * rejoinSpeedMultiplier;
             }
-            else if (distance < followMinDistance)
+            else if (distance < followMinDistance - followMinDistanceHysteresis)
             {
                 // Too close (including fully overlapping the followed Actor): back off directly
                 // rather than aiming for the rotated slot, so the Bot never sits on top of it.
+                // Fix 3: the hysteresis margin above keeps a Spawn distance that lands exactly on
+                // (or a hair under) followMinDistance from tipping into this branch at all.
                 moveDirection = distance > 0.0001f ? -toFollowTarget.normalized : Vector2.zero;
             }
             else
@@ -351,7 +376,7 @@ namespace AngleZero.AI
                 moveDirection = toDesiredPosition.magnitude > 0.3f ? toDesiredPosition.normalized : Vector2.zero;
             }
 
-            MoveWithCollision(moveDirection, moveSpeed, deltaTime);
+            MoveWithCollision(moveDirection, speed, deltaTime);
         }
 
         private void DoPatrolMovement(float deltaTime)

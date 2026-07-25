@@ -190,6 +190,8 @@ MonoBehaviour:
   followPreferredDistance: 3
   followMinDistance: 2
   followRejoinDistance: 8
+  followMinDistanceHysteresis: 0.2
+  rejoinSpeedMultiplier: 1.3
   followOffsetAngleDegrees: 150
   patrolEnabled: 0
   patrolPointA: {x: 0, y: 0, z: 0}
