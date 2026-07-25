@@ -28,6 +28,11 @@ namespace AngleZero.Player
         // Phase 3 Step 3-3: optional round gate, same null-permissive pattern as PlayerController.
         [SerializeField] private Phase3RoundController roundController;
 
+        /// <summary>Phase 3 Step 3-4: whether the last Apply() call actually leaned (not just
+        /// whether the button is currently held) -- Phase3BombController reads this to satisfy
+        /// spec's "Peek等の強制姿勢中ではない" plant-start condition.</summary>
+        public bool IsPeeking { get; private set; }
+
         private void Update()
         {
             bool peeking = input != null && input.PeekHeld;
@@ -40,6 +45,8 @@ namespace AngleZero.Player
         /// it deterministically without needing a live InputReader.</summary>
         public void Apply(bool peeking)
         {
+            IsPeeking = peeking;
+
             Vector3 direction = peekWorldDirection.normalized;
             Vector3 basePosition = transform.position;
 

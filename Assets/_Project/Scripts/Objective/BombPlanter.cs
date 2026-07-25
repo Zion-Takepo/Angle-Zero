@@ -19,12 +19,23 @@ namespace AngleZero.Objective
         [SerializeField] private Bomb bombPrefab;
         [SerializeField] private float plantDuration = 8f;
 
-        // Phase 3 Step 3-3: optional round gate. No formal Bomb Carrier/plant system exists yet
-        // (Step 3-4), so when wired this always forces interactHeld to false regardless of
-        // RoundState -- see Phase3RoundController.BombPlantAllowed's own doc. Null (every
-        // pre-Phase-3 test, and any direct Tick() call) leaves this component's existing
-        // behavior completely untouched.
+        // Phase 3 Step 3-3: optional round gate, retained only for the legacy path below (a
+        // Phase3BombController-less rig, e.g. an older test). Once Step 3-4 wires a
+        // Phase3BombController onto this Actor, Update() defers to it entirely and this field's
+        // own BombPlantAllowed check is never consulted in the live scene.
         [SerializeField] private Phase3RoundController roundController;
+
+        // Phase 3 Step 3-4: when wired, this component's Update() becomes a pure pass-through --
+        // Phase3BombController owns real carrying/planting state (spec §20.6/§20.7's formal
+        // Carrier/Site-ID/single-timer system) entirely independently. This field intentionally
+        // does NOT feed into or wrap around the legacy Tick()/progress/sites logic below: that
+        // logic is this class's original Phase 1 single-player debug plant path (8s duration,
+        // string-array sites, no Carrier/TeamId/RoundState awareness at all), which several
+        // pre-Phase-3 tests (Step3_1DeathInvalidationTests among them) call via Tick() directly
+        // and depend on staying byte-for-byte unchanged. Keeping the two paths structurally
+        // separate -- rather than threading Phase3BombController through Tick() -- guarantees
+        // that guarantee holds regardless of what Phase3BombController's own logic does.
+        [SerializeField] private Phase3BombController bombController;
 
         private BombSite siteBeingPlanted;
         private float progress;
@@ -46,6 +57,9 @@ namespace AngleZero.Objective
 
         private void Update()
         {
+            if (bombController != null)
+                return; // Phase3BombController drives its own Update(); this component is inert.
+
             bool interactHeld = input != null && input.InteractHeld;
             if (roundController != null && !roundController.BombPlantAllowed)
                 interactHeld = false;

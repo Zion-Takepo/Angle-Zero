@@ -22,13 +22,24 @@ namespace AngleZero.Combat
 
         public event Action Died;
 
+        /// <summary>Phase 3 Step 3-4: fired whenever real damage actually reduces health (never
+        /// for a zero-amount call, and never for friendly fire -- WeaponController's own
+        /// IsSameTeam check withholds the ApplyDamage call entirely for that case, so this method
+        /// never even sees it). Lets a listener (e.g. bomb-plant interruption) react to "was hit"
+        /// without duplicating IsDead's own bookkeeping.</summary>
+        public event Action Damaged;
+
         public void ApplyDamage(float amount, HitZone zone)
         {
             if (IsDead)
                 return;
 
             float effectiveDamage = zone == HitZone.Head ? HeadHitDamage : amount;
+            if (effectiveDamage <= 0f)
+                return;
+
             currentHealth = Mathf.Max(0f, CurrentHealth - effectiveDamage);
+            Damaged?.Invoke();
 
             if (currentHealth <= 0f)
             {
