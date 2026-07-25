@@ -1,10 +1,52 @@
 # Angle Zero — 引き継ぎドキュメント
 
-作成日: 2026-07-22。更新日: 2026-07-25（Phase 3正式仕様のgame_spec.mdへの追加。実装は未着手）。
+作成日: 2026-07-22。更新日: 2026-07-25（Phase 3 Step 3-7完了、Step 3-8前の挙動修正、Visual Refresh 1着手前の状態を反映）。
 
 ---
 
-## 現在状態
+## 現在状態（最新）
+
+- **Phase 3はStep 3-7まで完了。** Step 3-8（HUD拡張）以降は未着手。
+- Step 3-7コミット：`5bac1786d756f4e058914fe6042c772f5603ae1f`（Add: player death spectating and live team counts）
+- Step 3-7で実装済み：
+  - Player死亡後観戦（§20.14・§20.18）
+  - 観戦対象は`Attacker_Bot_01`優先、死亡時`Attacker_Bot_02`へ切替
+  - 味方（両Bot）全滅時は固定観戦
+  - Camera・Fog・視界を観戦対象基準へ切替
+  - 観戦中であることを示すHUD
+  - 右上人数表示を`TeamRoster`の生存人数へ同期
+- Step 3-8着手前に、実プレイ起因の挙動修正を3件実施予定とし、そのうち味方Bot追従改善は完了済み：
+  - 右側防衛Bot挙動修正 — 完了（コミット`24f4286`「Fix: correct right-side defender bot behavior」）
+  - Debug画面の誤表示修正 — 未確認（本セッションでは着手・完了の記録なし）
+  - 味方Botの開始時硬直・後退・追従改善 — **完了**。コミット`cd747fc0b9436cbfc7d1a8731df0c6ade235b9a1`「Fix: improve allied bot start and follow behavior」。最終テスト：EditMode 273/273 pass、PlayMode 167/167 pass。Unity.exeの残留プロセスなし。
+
+### Visual Refresh 1（Step 3-8着手前に実施する正式方針）
+- 仕様書`Angle_Zero_Visual_Refresh_1_Spec.md`をリポジトリ直下に作成済み。**現時点では未追跡（`git status`で`??`表示）**であり、削除しないこと。
+- 次回、この仕様書だけを対象にした別コミットを行う予定（推奨コミットメッセージ：`Docs: add Visual Refresh 1 specification`）。今回のHANDOFF更新コミットには混ぜない。
+- 構成：
+  1. 1-1 世界観と基本Material
+  2. 1-2 キャラクター識別
+  3. 1-3 戦闘演出
+  4. 1-4 Fog・照明・Drone
+  5. 1-5 UI外観統一
+- 正式な見た目方針：
+  - 現代〜少し近未来の暗いCQB訓練施設
+  - リアル寄りスタイライズド
+  - 光・影・色・Particle・視認性重視
+  - マップ：暗い灰色、青黒、コンクリート色
+  - 攻撃側：シアン〜青緑
+  - 防衛側：赤〜橙
+  - Bomb：黄〜琥珀
+  - 全体は暗めだが視界内は操作しやすい明るさ
+  - UIは無機質な軍用端末・監視画面風
+- 次の作業順：
+  1. `Angle_Zero_Visual_Refresh_1_Spec.md`を文書だけでコミット
+  2. Visual Refresh 1-1へ進む
+  3. Visual Refresh 1-1〜1-5完了後にStep 3-8（Phase 3 HUD）へ進む
+
+---
+
+## 現在状態（旧・§12完了時点の記録）
 - §12（Phase 2マップ設計）は全ステップ（12-1〜12-12）完了済み
 - 直近6件の実プレイ起因の修正（Fix 1〜6）は全完了済み
 - Camera：Step12-9の境界クランプを撤去し、Playerを常に画面中央へ厳密固定（§18.3、Fix3）
@@ -20,12 +62,20 @@
 - 実装は未着手（このセッションはgame_spec.md/HANDOFF.mdの文書更新のみで、製品コード・Scene・Prefab・Bootstrap・テストには一切触れていない）
 - 現在のBot配置（Fix4時点の1体・暫定攻守）は正式3対3ではない。Step 3-2で`Attacker_Bot_01`/`_02`・`Defender_Bot_01`〜`_03`を含む正式6体Spawnへ置換する予定
 
-## 次作業
+## 次作業（最新）
+```text
+1. Angle_Zero_Visual_Refresh_1_Spec.md を文書のみでコミット
+2. Visual Refresh 1-1（世界観と基本Material）へ着手
+3. Visual Refresh 1-1〜1-5完了後、Phase 3 Step 3-8（Phase 3 HUD）へ進む
+```
+Step 3-8以降は`game_spec.md` §21のStep 3-8〜3-10を参照。Visual Refresh 1の詳細は`Angle_Zero_Visual_Refresh_1_Spec.md`（未追跡、削除禁止）を参照。
+
+### （参考・旧）Phase 3着手時点の次作業
 ```text
 Phase 3 Step 3-1：
 チーム・参加者・生存者管理
 ```
-`game_spec.md` §21のStep 3-1（目的・前提・実装対象・変更禁止・自動テスト・DoD・次Stepへ進む条件）を参照して着手すること。
+`game_spec.md` §21のStep 3-1（目的・前提・実装対象・変更禁止・自動テスト・DoD・次Stepへ進む条件）を参照して着手すること。**この項目はStep 3-1〜3-7完了により消化済み。**
 
 ---
 
