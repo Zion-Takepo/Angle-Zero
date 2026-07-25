@@ -19,10 +19,14 @@ namespace AngleZero.Tests
 
         private static readonly string[] ExpectedRootObjects =
         {
+            "AttackerBot01",
+            "AttackerBot02",
             "BombSite_A",
             "BombSite_B",
             "Bot",
             "Canvas",
+            "DefenderBot02",
+            "DefenderBot03",
             "EventSystem",
             "FogOfWar",
             "InputManager",

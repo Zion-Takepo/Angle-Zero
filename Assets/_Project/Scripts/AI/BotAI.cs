@@ -51,7 +51,44 @@ namespace AngleZero.AI
 
         [SerializeField] private Vector2 facingDirection = Vector2.right;
 
+        // Phase 3 Step 3-2: optional multi-target awareness. Left null, every Bot behaves exactly
+        // as before (the single hardcoded targetHealth/targetZones pair above, untouched) -- this
+        // keeps every pre-Step-3-2 test (which sets that pair directly and never touches this
+        // field) passing unmodified. Only Actors wired by the Step 3-2 bootstrap get a live
+        // TeamRoster reference, at which point targetHealth/targetZones become a per-tick cache
+        // of "nearest visible enemy this frame" instead of a fixed reference.
+        [SerializeField] private TeamRoster roster;
+
+        // Metadata only (see BotRole's own doc) -- never branches Tick()'s own logic.
+        [SerializeField] private BotRole role;
+
+        // Phase 3 §20.19: ally-follow movement, used only while Searching (never overrides
+        // Engaging's approach/retreat combat movement below). Null (the default) means "not a
+        // follower" -- a Bot with no followTarget and patrolEnabled == false does nothing while
+        // Searching, exactly like every Bot before Step 3-2.
+        [SerializeField] private Transform followTarget;
+        [SerializeField] private float followPreferredDistance = 3f;
+        [SerializeField] private float followMinDistance = 2f;
+        [SerializeField] private float followRejoinDistance = 8f;
+
+        // Rotates the desired follow slot around followTarget's own facing (its transform.right,
+        // the same "facing" convention PlayerController/PlayerCombat already use) rather than a
+        // world-fixed offset, so it adapts as the followed Actor turns -- spec §20.19 explicitly
+        // asks for this instead of a fixed compass direction. Two followers get two different
+        // angles (e.g. -140/+140) so they never converge on the same slot.
+        [SerializeField] private float followOffsetAngleDegrees = 150f;
+
+        // Phase 3 §20.20: small-radius patrol between two authored points, used only while
+        // Searching. Disabled by default (the same "does nothing unless opted in" contract as
+        // followTarget above).
+        [SerializeField] private bool patrolEnabled;
+        [SerializeField] private Vector3 patrolPointA;
+        [SerializeField] private Vector3 patrolPointB;
+        [SerializeField] private float patrolSpeed = 1.5f;
+        private bool patrolHeadingToB;
+
         public BotState State { get; private set; } = BotState.Searching;
+        public BotRole Role => role;
 
         /// <summary>Exposed for tests to confirm facing freezes once sight is lost, instead of
         /// continuing to silently track the target.</summary>
@@ -83,6 +120,16 @@ namespace AngleZero.AI
             if (OwnHealth != null && OwnHealth.IsDead)
                 return;
 
+            ResolveDynamicTarget();
+
+            if (targetHealth == null || targetZones == null)
+            {
+                State = BotState.Searching;
+                weapon.SetTriggerHeld(false);
+                DoNonCombatMovement(deltaTime);
+                return;
+            }
+
             Vector2 toTarget = targetZones.BodyCenter - (Vector2)transform.position;
 
             // Phase 3 §20.3/§20.19/§20.20: never detect/engage a teammate, and never keep
@@ -102,7 +149,10 @@ namespace AngleZero.AI
             weapon.SetTriggerHeld(State == BotState.Engaging);
 
             if (State != BotState.Engaging)
+            {
+                DoNonCombatMovement(deltaTime);
                 return;
+            }
 
             if (toTarget.sqrMagnitude > 0.0001f)
                 facingDirection = RotateTowards(facingDirection, toTarget.normalized, facingTurnRateDegreesPerSecond * deltaTime);
@@ -122,6 +172,144 @@ namespace AngleZero.AI
                 transform.position = targetPosition;
 
             weapon.TryFireAtTarget(targetHealth, targetZones, obstructionMask);
+        }
+
+        /// <summary>
+        /// Phase 3 §20.19/§20.20: when a live TeamRoster is wired, scans it every tick for the
+        /// nearest enemy this Bot can currently see, falling back to the nearest enemy overall
+        /// (still team/death filtered) if none are visible -- so Tick()'s own canSee check below
+        /// still correctly reports Searching, but a target reference always exists to face/track
+        /// toward rather than leaving facingDirection with nothing to reason about. No-op (and
+        /// leaves the legacy single-target fields exactly as externally set) when roster is null,
+        /// which is every pre-Step-3-2 Actor/test rig.
+        /// </summary>
+        private void ResolveDynamicTarget()
+        {
+            if (roster == null)
+                return;
+
+            TeamMember own = OwnTeam;
+            if (own == null)
+                return;
+
+            TeamMember bestVisible = null;
+            float bestVisibleDistanceSquared = float.MaxValue;
+            TeamMember nearestAny = null;
+            float nearestAnyDistanceSquared = float.MaxValue;
+
+            foreach (TeamMember candidate in roster.Survivors)
+            {
+                if (candidate == own || candidate.TeamId == own.TeamId)
+                    continue;
+
+                CharacterHitZones zones = candidate.GetComponent<CharacterHitZones>();
+                if (zones == null)
+                    continue;
+
+                float distanceSquared = ((Vector2)zones.BodyCenter - (Vector2)transform.position).sqrMagnitude;
+                if (distanceSquared < nearestAnyDistanceSquared)
+                {
+                    nearestAnyDistanceSquared = distanceSquared;
+                    nearestAny = candidate;
+                }
+
+                bool visible = VisionShape.IsPointVisible(
+                    transform.position, facingDirection, zones.BodyCenter,
+                    visionNearRadius, visionFarConeHalfAngleDegrees, visionFarRange, obstructionMask);
+                if (visible && distanceSquared < bestVisibleDistanceSquared)
+                {
+                    bestVisibleDistanceSquared = distanceSquared;
+                    bestVisible = candidate;
+                }
+            }
+
+            TeamMember chosen = bestVisible ?? nearestAny;
+            if (chosen != null)
+            {
+                targetHealth = chosen.Health;
+                targetZones = chosen.GetComponent<CharacterHitZones>();
+            }
+            else
+            {
+                targetHealth = null;
+                targetZones = null;
+            }
+        }
+
+        /// <summary>Runs whenever this tick ends up not Engaging: follow takes priority over
+        /// patrol (a Bot is never wired with both), and a Bot with neither does nothing, exactly
+        /// as every Bot did before Step 3-2.</summary>
+        private void DoNonCombatMovement(float deltaTime)
+        {
+            if (followTarget != null)
+            {
+                DoFollowMovement(deltaTime);
+                return;
+            }
+
+            if (patrolEnabled)
+                DoPatrolMovement(deltaTime);
+        }
+
+        private void DoFollowMovement(float deltaTime)
+        {
+            Vector2 botPosition = transform.position;
+            Vector2 followPosition = followTarget.position;
+            Vector2 toFollowTarget = followPosition - botPosition;
+            float distance = toFollowTarget.magnitude;
+
+            Vector2 moveDirection;
+            if (distance > followRejoinDistance)
+            {
+                // §20.19 "8m以上離れたら再合流優先": ignore the offset slot and head straight in.
+                moveDirection = distance > 0.0001f ? toFollowTarget.normalized : Vector2.zero;
+            }
+            else if (distance < followMinDistance)
+            {
+                // Too close (including fully overlapping the followed Actor): back off directly
+                // rather than aiming for the rotated slot, so the Bot never sits on top of it.
+                moveDirection = distance > 0.0001f ? -toFollowTarget.normalized : Vector2.zero;
+            }
+            else
+            {
+                Vector2 followFacing = followTarget.right;
+                float followFacingAngle = Mathf.Atan2(followFacing.y, followFacing.x) * Mathf.Rad2Deg;
+                float desiredAngle = (followFacingAngle + followOffsetAngleDegrees) * Mathf.Deg2Rad;
+                Vector2 desiredOffset =
+                    new Vector2(Mathf.Cos(desiredAngle), Mathf.Sin(desiredAngle)) * followPreferredDistance;
+                Vector2 desiredPosition = followPosition + desiredOffset;
+                Vector2 toDesiredPosition = desiredPosition - botPosition;
+
+                // Small deadzone avoids jitter once the slot is effectively reached.
+                moveDirection = toDesiredPosition.magnitude > 0.3f ? toDesiredPosition.normalized : Vector2.zero;
+            }
+
+            MoveWithCollision(moveDirection, moveSpeed, deltaTime);
+        }
+
+        private void DoPatrolMovement(float deltaTime)
+        {
+            Vector2 waypoint = patrolHeadingToB ? (Vector2)patrolPointB : (Vector2)patrolPointA;
+            Vector2 toWaypoint = waypoint - (Vector2)transform.position;
+            if (toWaypoint.magnitude < 0.2f)
+            {
+                patrolHeadingToB = !patrolHeadingToB;
+                waypoint = patrolHeadingToB ? (Vector2)patrolPointB : (Vector2)patrolPointA;
+                toWaypoint = waypoint - (Vector2)transform.position;
+            }
+
+            Vector2 moveDirection = toWaypoint.sqrMagnitude > 0.0001f ? toWaypoint.normalized : Vector2.zero;
+            MoveWithCollision(moveDirection, patrolSpeed, deltaTime);
+        }
+
+        private void MoveWithCollision(Vector2 direction, float speed, float deltaTime)
+        {
+            if (direction.sqrMagnitude < 0.0001f)
+                return;
+
+            Vector3 candidatePosition = transform.position + (Vector3)(direction * speed * deltaTime);
+            if (Physics2D.OverlapCircle(candidatePosition, collisionRadius, blockingMask) == null)
+                transform.position = candidatePosition;
         }
 
         private static Vector2 RotateTowards(Vector2 current, Vector2 target, float maxDeltaDegrees)

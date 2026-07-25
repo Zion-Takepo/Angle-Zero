@@ -49,8 +49,12 @@ namespace AngleZero.Tests
             Assert.That(rosters.Length, Is.EqualTo(1), "Exactly one TeamRoster must exist.");
 
             var roster = rosters[0];
-            Assert.That(roster.TotalCount(TeamId.Attackers), Is.EqualTo(1));
-            Assert.That(roster.TotalCount(TeamId.Defenders), Is.EqualTo(1));
+            // Phase 3 Step 3-2 replaced the provisional 1v1 with the formal 3v3 roster; the
+            // Player/Bot-specific assertions right below (ActorId, TeamId, still-formal-spawn)
+            // are unaffected since Step 3-2 re-wires those two Actors in place rather than
+            // replacing them.
+            Assert.That(roster.TotalCount(TeamId.Attackers), Is.EqualTo(3));
+            Assert.That(roster.TotalCount(TeamId.Defenders), Is.EqualTo(3));
 
             var player = GameObject.Find("Player");
             var bot = GameObject.Find("Bot");
@@ -72,9 +76,9 @@ namespace AngleZero.Tests
             for (int i = 0; i < 5; i++)
             {
                 yield return null;
-                Assert.That(roster.TotalCount(TeamId.Attackers), Is.EqualTo(1),
+                Assert.That(roster.TotalCount(TeamId.Attackers), Is.EqualTo(3),
                     "Registered counts must not drift across frames once Play has started.");
-                Assert.That(roster.TotalCount(TeamId.Defenders), Is.EqualTo(1));
+                Assert.That(roster.TotalCount(TeamId.Defenders), Is.EqualTo(3));
             }
         }
 
@@ -148,19 +152,23 @@ namespace AngleZero.Tests
         private static void AssertFreshRosterThenKillAttacker(int loadIndex)
         {
             var roster = GameObject.Find("TeamRoster").GetComponent<TeamRoster>();
-            Assert.That(roster.TotalCount(TeamId.Attackers), Is.EqualTo(1),
-                $"Load #{loadIndex}: exactly one Attacker must be registered, no leftover from a prior load.");
-            Assert.That(roster.TotalCount(TeamId.Defenders), Is.EqualTo(1),
-                $"Load #{loadIndex}: exactly one Defender must be registered, no leftover from a prior load.");
-            Assert.That(roster.AliveCount(TeamId.Attackers), Is.EqualTo(1));
-            Assert.That(roster.AliveCount(TeamId.Defenders), Is.EqualTo(1));
+            Assert.That(roster.TotalCount(TeamId.Attackers), Is.EqualTo(3),
+                $"Load #{loadIndex}: exactly three Attackers must be registered, no leftover from a prior load.");
+            Assert.That(roster.TotalCount(TeamId.Defenders), Is.EqualTo(3),
+                $"Load #{loadIndex}: exactly three Defenders must be registered, no leftover from a prior load.");
+            Assert.That(roster.AliveCount(TeamId.Attackers), Is.EqualTo(3));
+            Assert.That(roster.AliveCount(TeamId.Defenders), Is.EqualTo(3));
             Assert.That(roster.IsTeamEliminated(TeamId.Attackers), Is.False);
             Assert.That(roster.IsTeamEliminated(TeamId.Defenders), Is.False);
 
-            // Kill the Attacker on this load only -- must not affect any other load's fresh
+            // Kill the Player on this load only -- must not affect any other load's fresh
             // Roster/TeamMember instances at all (each is its own scene load in its own test).
+            // With the formal 3v3 roster (Step 3-2), the Player's death alone no longer
+            // eliminates the Attackers team -- two ally Bots remain.
             GameObject.Find("Player").GetComponent<HealthComponent>().ApplyDamage(999f, HitZone.Body);
             Assert.That(roster.DeadCount(TeamId.Attackers), Is.EqualTo(1));
+            Assert.That(roster.AliveCount(TeamId.Attackers), Is.EqualTo(2));
+            Assert.That(roster.IsTeamEliminated(TeamId.Attackers), Is.False);
         }
     }
 }

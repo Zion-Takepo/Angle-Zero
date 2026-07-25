@@ -155,16 +155,16 @@ namespace AngleZero.Tests
             Assert.That(rosterGo, Is.Not.Null, "TeamRoster must exist in the committed scene.");
             var roster = rosterGo.GetComponent<AngleZero.Team.TeamRoster>();
 
-            Assert.That(roster.AliveCount(TeamId.Attackers), Is.EqualTo(1));
+            Assert.That(roster.AliveCount(TeamId.Attackers), Is.EqualTo(3));
             Assert.That(roster.DeadCount(TeamId.Attackers), Is.EqualTo(0));
 
             var player = GameObject.Find("Player");
             player.GetComponent<HealthComponent>().ApplyDamage(999f, HitZone.Body);
 
-            Assert.That(roster.AliveCount(TeamId.Attackers), Is.EqualTo(0));
+            Assert.That(roster.AliveCount(TeamId.Attackers), Is.EqualTo(2));
             Assert.That(roster.DeadCount(TeamId.Attackers), Is.EqualTo(1));
-            Assert.That(roster.IsTeamEliminated(TeamId.Attackers), Is.True,
-                "With the current 1-Attacker provisional roster, the Player's death is that team's elimination.");
+            Assert.That(roster.IsTeamEliminated(TeamId.Attackers), Is.False,
+                "With the formal 3v3 roster (Step 3-2), two ally Bots remain after the Player alone dies.");
 
             // Applying more damage to the same (already-dead) Actor must not change the tally.
             player.GetComponent<HealthComponent>().ApplyDamage(999f, HitZone.Body);

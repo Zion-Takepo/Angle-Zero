@@ -184,6 +184,17 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 768
   facingDirection: {x: 1, y: 0}
+  roster: {fileID: 0}
+  role: 0
+  followTarget: {fileID: 0}
+  followPreferredDistance: 3
+  followMinDistance: 2
+  followRejoinDistance: 8
+  followOffsetAngleDegrees: 150
+  patrolEnabled: 0
+  patrolPointA: {x: 0, y: 0, z: 0}
+  patrolPointB: {x: 0, y: 0, z: 0}
+  patrolSpeed: 1.5
 --- !u!1 &5550735519658333585
 GameObject:
   m_ObjectHideFlags: 0
