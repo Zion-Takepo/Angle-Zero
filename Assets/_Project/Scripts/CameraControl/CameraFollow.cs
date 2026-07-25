@@ -30,6 +30,19 @@ namespace AngleZero.CameraControl
         [SerializeField] private Vector2 offset = Vector2.zero;
         [SerializeField] private DroneOperator droneOperator;
 
+        // Phase 3 Step 3-7: runtime-only (not serialized -- who's being spectated, if anyone,
+        // changes over the course of a round and has no meaningful Editor-authored default,
+        // matching BotAI.moveOverrideTarget's own reasoning from Step 3-5). Non-null takes
+        // priority over even the Drone (a dead Player can never be operating the Drone anyway --
+        // DroneOperator's own Health.IsDead guards already force-stop it -- so the two never
+        // actually compete in practice, but the ordering still reflects "spectating dominates").
+        private Transform spectateTarget;
+
+        public void SetSpectateTarget(Transform target)
+        {
+            spectateTarget = target;
+        }
+
         private void LateUpdate()
         {
             Tick();
@@ -38,9 +51,10 @@ namespace AngleZero.CameraControl
         /// <summary>Exposed separately from LateUpdate so tests can drive it deterministically.</summary>
         public void Tick()
         {
-            Transform effectiveTarget = droneOperator != null && droneOperator.IsOperatingDrone
-                ? droneOperator.ActiveDroneTransform
-                : target;
+            Transform effectiveTarget =
+                spectateTarget != null ? spectateTarget :
+                droneOperator != null && droneOperator.IsOperatingDrone ? droneOperator.ActiveDroneTransform :
+                target;
 
             if (effectiveTarget == null)
                 return;

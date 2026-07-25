@@ -1,4 +1,5 @@
 using UnityEngine;
+using AngleZero.Combat;
 using AngleZero.Environment;
 using AngleZero.Input;
 using AngleZero.Round;
@@ -20,6 +21,12 @@ namespace AngleZero.Player
         // Phase 3 Step 3-3: optional round gate, same null-permissive pattern as PlayerController.
         [SerializeField] private Phase3RoundController roundController;
 
+        private HealthComponent health;
+
+        // Lazily fetched (not Awake/Start), matching PlayerController/DroneOperator's own pattern.
+        // Null (no HealthComponent, e.g. existing test rigs) means "no death state to check".
+        private HealthComponent Health => health ??= GetComponent<HealthComponent>();
+
         private void Update()
         {
             if (input != null && input.BreachItemPressed)
@@ -32,6 +39,11 @@ namespace AngleZero.Player
             // Phase 3 Step 3-3: gated here (not just in Update) so a direct call is blocked too,
             // matching DroneOperator.TryActivate's own pattern.
             if (roundController != null && !roundController.ActionsAllowed)
+                return false;
+
+            // Phase 3 Step 3-7: a dead Player can no longer trigger a breach charge (this
+            // component previously had no death check at all, unlike DroneOperator.TryActivate).
+            if (Health != null && Health.IsDead)
                 return false;
 
             DestructibleWall nearest = FindNearestWallInRange();

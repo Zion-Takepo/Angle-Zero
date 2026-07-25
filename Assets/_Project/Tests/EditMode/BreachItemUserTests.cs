@@ -1,6 +1,7 @@
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
+using AngleZero.Combat;
 using AngleZero.Environment;
 using AngleZero.Player;
 
@@ -75,6 +76,22 @@ namespace AngleZero.Tests
         {
             var user = MakeUser(null);
             Assert.DoesNotThrow(() => user.TryUseBreachItem());
+        }
+
+        [Test]
+        public void DeadPlayer_CannotUseBreachItem()
+        {
+            var wall = MakeWall(Vector3.zero);
+            var user = MakeUser(new[] { wall });
+            user.transform.position = new Vector3(1f, 0f, 0f);
+            var health = user.gameObject.AddComponent<HealthComponent>();
+            health.ApplyDamage(999f, HitZone.Body);
+            Assert.That(health.IsDead, Is.True);
+
+            bool used = user.TryUseBreachItem();
+
+            Assert.IsFalse(used, "Phase 3 Step 3-7: a dead Player must not be able to trigger a breach charge.");
+            Assert.That(wall.State, Is.EqualTo(WallState.Intact));
         }
 
         [Test]

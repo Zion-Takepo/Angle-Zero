@@ -73,13 +73,14 @@ namespace AngleZero.Tests
             var timerText = canvas.transform.Find("RoundTimer").GetComponent<Text>();
             Assert.That(timerText.text, Does.Match(@"^\d+:\d{2}$"), "Round timer should show a M:SS-formatted time.");
 
-            // Survivor count reflects live deaths.
+            // Survivor count reflects the real TeamRoster (Phase 3 Step 3-7: no longer the old
+            // Phase 1 1v1 HealthComponent-array format).
             var survivorText = canvas.transform.Find("SurvivorCount").GetComponent<Text>();
-            Assert.That(survivorText.text, Does.Contain("1/1"), "Both sides should start at 1/1 (Phase 1's single Player vs single Bot).");
+            Assert.That(survivorText.text, Is.EqualTo("3 vs 3"), "The formal 3v3 roster should start fully alive.");
 
             bot.GetComponent<HealthComponent>().ApplyDamage(999f, HitZone.Body);
             yield return null;
-            Assert.That(survivorText.text, Does.Contain("0/1"), "Survivor count should reflect the Bot's death.");
+            Assert.That(survivorText.text, Is.EqualTo("3 vs 2"), "Survivor count should reflect defender_bot_01's death.");
 
             UnloadScene();
         }

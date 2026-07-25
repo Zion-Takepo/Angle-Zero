@@ -43,6 +43,17 @@ namespace AngleZero.Vision
         private Vector2 lastOrigin;
         private float lastStep;
 
+        // Phase 3 Step 3-7: runtime-only (see CameraFollow.spectateTarget's own doc for why).
+        // Non-null takes priority over even Drone vision -- a dead Player can never be operating
+        // the Drone (DroneOperator's own Health.IsDead guards already force-stop it), so the two
+        // never actually compete, but spectating still wins the ordering on principle.
+        private Transform spectateViewer;
+
+        public void SetSpectateViewer(Transform viewer)
+        {
+            spectateViewer = viewer;
+        }
+
         public Texture2D FogTexture => texture;
         public bool IsDroneVisionActive =>
             droneOperator != null &&
@@ -79,9 +90,10 @@ namespace AngleZero.Vision
         public void RefreshNow()
         {
             bool droneVisionActive = IsDroneVisionActive;
-            Transform activeViewer = droneVisionActive
-                ? droneOperator.ActiveDroneTransform
-                : viewer;
+            Transform activeViewer =
+                spectateViewer != null ? spectateViewer :
+                droneVisionActive ? droneOperator.ActiveDroneTransform :
+                viewer;
             if (activeViewer == null)
                 return;
 

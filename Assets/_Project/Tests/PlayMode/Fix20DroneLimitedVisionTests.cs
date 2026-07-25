@@ -254,7 +254,20 @@ namespace AngleZero.Tests
             Assert.That(droneOperator.TryActivate(), Is.True);
             player.GetComponent<HealthComponent>().ApplyDamage(999f, HitZone.Body);
             yield return null;
-            AssertRestored(player.transform, droneOperator, fog, cameraFollow, "Player death");
+
+            // Phase 3 Step 3-7: a Player death no longer "restores to the Player" the way the
+            // other three end conditions do -- Phase3SpectatorController immediately takes over
+            // Camera/Fog and re-centers them on the surviving attacker_bot_01 instead (spec
+            // §20.18's "Cameraを生存味方Botへ切り替える"). The Drone/vision-mode assertions
+            // AssertRestored still checks (operation stopped, drone vision off) remain valid; only
+            // "which Transform Camera/Fog now center on" changes for this specific condition.
+            fog.RefreshNow();
+            cameraFollow.Tick();
+            Assert.That(droneOperator.IsOperatingDrone, Is.False, "Player death");
+            Assert.That(ReadProperty<bool>(fog, "IsDroneVisionActive"), Is.False, "Player death");
+            var spectatedBot = GameObject.Find("AttackerBot01").transform;
+            Assert.That(IsVisible(fog.SampleWorldPosition(spectatedBot.position)), Is.True, "Player death");
+            AssertSameXY(cameraFollow.transform.position, spectatedBot.position, "Player death");
         }
 
         [UnityTest]

@@ -1,4 +1,5 @@
 using UnityEngine;
+using AngleZero.Combat;
 using AngleZero.Input;
 using AngleZero.Round;
 
@@ -28,6 +29,12 @@ namespace AngleZero.Player
         // Phase 3 Step 3-3: optional round gate, same null-permissive pattern as PlayerController.
         [SerializeField] private Phase3RoundController roundController;
 
+        private HealthComponent health;
+
+        // Lazily fetched (not Awake/Start), matching PlayerController/DroneOperator's own pattern.
+        // Null (no HealthComponent, e.g. existing test rigs) means "no death state to check".
+        private HealthComponent Health => health ??= GetComponent<HealthComponent>();
+
         /// <summary>Phase 3 Step 3-4: whether the last Apply() call actually leaned (not just
         /// whether the button is currently held) -- Phase3BombController reads this to satisfy
         /// spec's "Peek等の強制姿勢中ではない" plant-start condition.</summary>
@@ -35,7 +42,12 @@ namespace AngleZero.Player
 
         private void Update()
         {
-            bool peeking = input != null && input.PeekHeld;
+            // Phase 3 Step 3-7: a dead Player can no longer peek. PlayerController/DroneOperator
+            // already guard their own actions on Health.IsDead; this component previously had
+            // no such check at all (harmless while nothing renders post-death, but Step 3-7's own
+            // explicit "Peek不可" spectating requirement makes it worth closing directly rather
+            // than relying on that side effect).
+            bool peeking = input != null && input.PeekHeld && (Health == null || !Health.IsDead);
             if (roundController != null && !roundController.ActionsAllowed)
                 peeking = false;
             Apply(peeking);

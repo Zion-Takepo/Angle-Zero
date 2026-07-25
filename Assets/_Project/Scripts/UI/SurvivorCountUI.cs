@@ -1,18 +1,25 @@
 using UnityEngine;
 using UnityEngine.UI;
-using AngleZero.Combat;
+using AngleZero.Team;
 
 namespace AngleZero.UI
 {
     /// <summary>
-    /// §18 HUD: shows how many allies/enemies are still alive. Phase 1 only ever has one
-    /// combatant per side, but this takes arrays so the same component scales to the eventual
-    /// 3v3 without changing shape.
+    /// §18 HUD, formally synced in Phase 3 Step 3-7: shows how many of each side are currently
+    /// alive, read directly from <see cref="TeamRoster.AliveCount"/> -- the single source of truth
+    /// spec §20.17 already established, never a fixed value, Scene object count, or the legacy
+    /// Phase 1/2 MatchManager's own single-combatant-per-side bookkeeping.
+    ///
+    /// Previously (Fix 12) this held two explicit HealthComponent[] arrays wired to exactly one
+    /// Attacker (the Player) and one Defender (the original single Bot) -- a Phase 1 1v1
+    /// placeholder that never reflected the formal 3v3 roster Step 3-2 introduced. Replaced
+    /// outright rather than kept as a fallback: nothing in the real scene needs the old array path
+    /// once TeamRoster exists, and keeping both would risk the exact "二重表示"/"旧ロジックへ戻る"
+    /// failure mode spec explicitly warns against.
     /// </summary>
     public class SurvivorCountUI : MonoBehaviour
     {
-        [SerializeField] private HealthComponent[] allies;
-        [SerializeField] private HealthComponent[] enemies;
+        [SerializeField] private TeamRoster roster;
         [SerializeField] private Text countText;
 
         private void Update()
@@ -20,29 +27,18 @@ namespace AngleZero.UI
             Tick();
         }
 
-        /// <summary>Exposed separately from Update so tests can drive it deterministically.</summary>
+        /// <summary>Exposed separately from Update so tests can drive it deterministically. A
+        /// plain per-frame read of TeamRoster.AliveCount (not an event subscription) -- spec
+        /// explicitly permits this ("毎フレームAliveCountを読むだけの軽量表示は許可"), and
+        /// TeamRoster's own bookkeeping is already O(team size) with no Scene scan, so there's no
+        /// meaningful cost to avoid by adding event-subscription plumbing TeamRoster doesn't
+        /// otherwise expose.</summary>
         public void Tick()
         {
-            if (countText == null)
+            if (countText == null || roster == null)
                 return;
 
-            countText.text = $"味方 {CountAlive(allies)}/{Length(allies)}　敵 {CountAlive(enemies)}/{Length(enemies)}";
-        }
-
-        private static int Length(HealthComponent[] group) => group?.Length ?? 0;
-
-        private static int CountAlive(HealthComponent[] group)
-        {
-            if (group == null)
-                return 0;
-
-            int alive = 0;
-            foreach (var health in group)
-            {
-                if (health != null && !health.IsDead)
-                    alive++;
-            }
-            return alive;
+            countText.text = $"{roster.AliveCount(TeamId.Attackers)} vs {roster.AliveCount(TeamId.Defenders)}";
         }
     }
 }
