@@ -350,6 +350,26 @@ namespace AngleZero.Tests
             Assert.That(rig.BombController.BombRemaining, Is.EqualTo(bombRemainingBefore));
         }
 
+        /// <summary>Fix (Round State同期バグ): a fresh 3v3 rig with nobody dead and no Bomb planted
+        /// must never be judged Ended, no matter how many times the evaluator runs -- this is the
+        /// baseline every other test in this file implicitly relies on, made explicit here as its
+        /// own regression guard.</summary>
+        [Test]
+        public void TestN_NoOneEliminatedAndNoBombPlanted_RoundStaysUndecided()
+        {
+            Rig rig = MakeRig();
+
+            rig.OutcomeController.Evaluate();
+            rig.OutcomeController.Evaluate();
+            rig.OutcomeController.Evaluate();
+
+            Assert.That(rig.RoundController.CurrentState, Is.EqualTo(RoundState.Active));
+            Assert.That(rig.RoundController.IsRoundDecided, Is.False);
+            Assert.That(rig.RoundController.Winner, Is.Null);
+            Assert.That(rig.Roster.AliveCount(TeamId.Attackers), Is.EqualTo(3));
+            Assert.That(rig.Roster.AliveCount(TeamId.Defenders), Is.EqualTo(3));
+        }
+
         [Test]
         public void TestQ_BuilderCanRunTwiceWithoutDuplicatingOutcomeControllerOrDriftingWiring()
         {

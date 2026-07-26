@@ -180,6 +180,10 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 1441874562}
     - target: {fileID: 6184606326029993529, guid: 88c788289dd178f48aeda6764404a20e, type: 3}
+      propertyPath: moveSpeed
+      value: 3.2
+      objectReference: {fileID: 0}
+    - target: {fileID: 6184606326029993529, guid: 88c788289dd178f48aeda6764404a20e, type: 3}
       propertyPath: followTarget
       value: 
       objectReference: {fileID: 1235006928}
@@ -191,6 +195,10 @@ PrefabInstance:
       propertyPath: roundController
       value: 
       objectReference: {fileID: 489725353}
+    - target: {fileID: 6184606326029993529, guid: 88c788289dd178f48aeda6764404a20e, type: 3}
+      propertyPath: rejoinSpeedMultiplier
+      value: 1.15
+      objectReference: {fileID: 0}
     - target: {fileID: 6184606326029993529, guid: 88c788289dd178f48aeda6764404a20e, type: 3}
       propertyPath: followOffsetAngleDegrees
       value: 115
@@ -870,7 +878,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8b7ad8d5480c6b64695fe7d33875ff96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: AngleZero.Runtime::AngleZero.UI.RoundTimerUI
-  matchManager: {fileID: 678332706}
+  roundController: {fileID: 489725353}
   timerText: {fileID: 84232033}
 --- !u!114 &84232032
 MonoBehaviour:
@@ -10929,6 +10937,10 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 1441874562}
     - target: {fileID: 6184606326029993529, guid: 88c788289dd178f48aeda6764404a20e, type: 3}
+      propertyPath: moveSpeed
+      value: 3.2
+      objectReference: {fileID: 0}
+    - target: {fileID: 6184606326029993529, guid: 88c788289dd178f48aeda6764404a20e, type: 3}
       propertyPath: followTarget
       value: 
       objectReference: {fileID: 1235006928}
@@ -10940,6 +10952,10 @@ PrefabInstance:
       propertyPath: roundController
       value: 
       objectReference: {fileID: 489725353}
+    - target: {fileID: 6184606326029993529, guid: 88c788289dd178f48aeda6764404a20e, type: 3}
+      propertyPath: rejoinSpeedMultiplier
+      value: 1.15
+      objectReference: {fileID: 0}
     - target: {fileID: 6184606326029993529, guid: 88c788289dd178f48aeda6764404a20e, type: 3}
       propertyPath: followOffsetAngleDegrees
       value: -115

@@ -2,66 +2,77 @@ using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.UI;
-using AngleZero.Match;
+using AngleZero.Round;
 using AngleZero.UI;
 
 namespace AngleZero.Tests
 {
-    /// <summary>§18 HUD DoD: the round timer shows the current phase's remaining time.</summary>
+    /// <summary>
+    /// §18 HUD DoD: the round timer shows the current phase's remaining time, synchronized with
+    /// the real Phase3RoundController state machine. Previously read a completely separate
+    /// AngleZero.Match.MatchManager timer (Prep 10s / Main 150s) that ran independently of
+    /// Phase3RoundController's own Countdown(3s)/Active(120s) clock -- see RoundTimerUI.cs's own
+    /// doc for the Round State同期バグ this replaced.
+    /// </summary>
     public class RoundTimerUITests
     {
-        private static void SetMatchManagerField(object target, string name, object value) =>
-            typeof(MatchManager).GetField(name, BindingFlags.NonPublic | BindingFlags.Instance).SetValue(target, value);
-
         private static void SetUiField(object target, string name, object value) =>
             typeof(RoundTimerUI).GetField(name, BindingFlags.NonPublic | BindingFlags.Instance).SetValue(target, value);
 
-        private static MatchManager MakeManager(float prep = 10f, float main = 150f)
+        private static Phase3RoundController MakeController()
         {
-            var mm = new GameObject("MatchManager").AddComponent<MatchManager>();
-            SetMatchManagerField(mm, "prepDuration", prep);
-            SetMatchManagerField(mm, "mainDuration", main);
-            SetMatchManagerField(mm, "roundsToWin", 4);
-            return mm;
+            var controller = new GameObject("Phase3RoundController").AddComponent<Phase3RoundController>();
+            controller.InitializeRound(); // -> Countdown, 3s remaining (Phase3RoundSettingsCatalog.Default)
+            return controller;
         }
 
-        private static (RoundTimerUI ui, Text text) MakeUi(MatchManager matchManager)
+        private static (RoundTimerUI ui, Text text) MakeUi(Phase3RoundController controller)
         {
             var ui = new GameObject("RoundTimer").AddComponent<RoundTimerUI>();
             var text = ui.gameObject.AddComponent<Text>();
-            SetUiField(ui, "matchManager", matchManager);
+            SetUiField(ui, "roundController", controller);
             SetUiField(ui, "timerText", text);
             return (ui, text);
         }
 
         [Test]
-        public void ShowsWholeMinutesAndSeconds()
+        public void DuringCountdown_ShowsCountdownRemaining()
         {
-            var mm = MakeManager(main: 150f);
-            mm.StartNewMatch();
-            mm.Tick(10f); // -> Main phase, 150s remaining
+            Phase3RoundController controller = MakeController();
 
-            var (ui, text) = MakeUi(mm);
+            var (ui, text) = MakeUi(controller);
             ui.Tick();
 
-            Assert.That(text.text, Is.EqualTo("2:30"));
+            Assert.That(text.text, Is.EqualTo("0:03"));
         }
 
         [Test]
-        public void PadsSecondsBelowTen()
+        public void ActivePhase_ShowsWholeMinutesAndSeconds()
         {
-            var mm = MakeManager(prep: 10f, main: 65f);
-            mm.StartNewMatch();
-            mm.Tick(10f); // -> Main, 65s remaining
+            Phase3RoundController controller = MakeController();
+            controller.Tick(3f); // -> Active, 120s remaining
 
-            var (ui, text) = MakeUi(mm);
+            var (ui, text) = MakeUi(controller);
+            ui.Tick();
+
+            Assert.That(text.text, Is.EqualTo("2:00"));
+        }
+
+        [Test]
+        public void ActivePhase_PadsSecondsBelowTen()
+        {
+            Phase3RoundController controller = MakeController();
+            controller.Tick(3f);  // -> Active, 120s remaining
+            controller.Tick(55f); // 65s remaining
+
+            var (ui, text) = MakeUi(controller);
             ui.Tick();
 
             Assert.That(text.text, Is.EqualTo("1:05"));
         }
 
         [Test]
-        public void NoMatchManager_DoesNotThrow()
+        public void NoRoundController_DoesNotThrow()
         {
             var ui = new GameObject("RoundTimer").AddComponent<RoundTimerUI>();
             var text = ui.gameObject.AddComponent<Text>();

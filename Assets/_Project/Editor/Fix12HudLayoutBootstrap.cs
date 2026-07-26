@@ -3,7 +3,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
 using AngleZero.Combat;
-using AngleZero.Match;
+using AngleZero.Round;
 using AngleZero.UI;
 
 namespace AngleZero.EditorTools
@@ -29,8 +29,8 @@ namespace AngleZero.EditorTools
             var canvas = GameObject.Find("Canvas");
             var player = GameObject.Find("Player");
             var bot = GameObject.Find("Bot");
-            var matchManagerGo = GameObject.Find("MatchManager");
-            if (canvas == null || player == null || bot == null || matchManagerGo == null)
+            var roundControllerGo = GameObject.Find("Phase3RoundController");
+            if (canvas == null || player == null || bot == null || roundControllerGo == null)
             {
                 Debug.LogError("Missing scene dependency; run Steps 1, 2, 9, 10, 11 and Fix 6 bootstraps first.");
                 return;
@@ -40,7 +40,7 @@ namespace AngleZero.EditorTools
             AddPlayerName(canvas);
             AddSettingsAndVolumeIcons(canvas);
             AddMinimap(canvas, player);
-            AddRoundTimer(canvas, matchManagerGo.GetComponent<MatchManager>());
+            AddRoundTimer(canvas, roundControllerGo.GetComponent<Phase3RoundController>());
             AddSurvivorCount(canvas, player.GetComponent<HealthComponent>(), bot.GetComponent<HealthComponent>());
 
             EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());
@@ -191,7 +191,7 @@ namespace AngleZero.EditorTools
             return rect;
         }
 
-        private static void AddRoundTimer(GameObject canvas, MatchManager matchManager)
+        private static void AddRoundTimer(GameObject canvas, Phase3RoundController roundController)
         {
             var existing = canvas.transform.Find("RoundTimer");
             if (existing != null)
@@ -218,7 +218,7 @@ namespace AngleZero.EditorTools
 
             var timerUi = go.AddComponent<RoundTimerUI>();
             var so = new SerializedObject(timerUi);
-            so.FindProperty("matchManager").objectReferenceValue = matchManager;
+            so.FindProperty("roundController").objectReferenceValue = roundController;
             so.FindProperty("timerText").objectReferenceValue = text;
             so.ApplyModifiedProperties();
         }
