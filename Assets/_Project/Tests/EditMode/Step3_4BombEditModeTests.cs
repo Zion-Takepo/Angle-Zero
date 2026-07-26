@@ -246,7 +246,7 @@ namespace AngleZero.Tests
                 Assert.That(rig.Controller.PlantedSiteId, Is.EqualTo(siteChoice.id));
                 Assert.That(rig.Controller.PlantedBomb, Is.Not.Null);
                 Assert.That(rig.RoundController.CurrentState, Is.EqualTo(RoundState.BombPlanted));
-                Assert.That(rig.RoundController.ActiveRoundRemaining, Is.EqualTo(120f));
+                Assert.That(rig.RoundController.ActiveRoundRemaining, Is.EqualTo(150f));
                 Assert.That(plantedCount, Is.EqualTo(1));
 
                 // Re-planting must not be possible.

@@ -335,7 +335,7 @@ namespace AngleZero.Tests
                 {
                     "Player", "Bot", "AttackerBot01", "AttackerBot02", "DefenderBot02", "DefenderBot03",
                     "TeamRoster", "Phase3RoundController", "Phase3BombController", "Phase3DefuseCoordinator",
-                    "Phase3RoundOutcomeController", "MatchManager",
+                    "Phase3RoundOutcomeController",
                 })
                 {
                     Assert.That(scene.GetRootGameObjects().Count(r => r.name == name), Is.EqualTo(1), $"{name} must still be exactly one root.");

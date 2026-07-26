@@ -11,7 +11,7 @@ namespace AngleZero.Tests
     /// §18 HUD DoD: the round timer shows the current phase's remaining time, synchronized with
     /// the real Phase3RoundController state machine. Previously read a completely separate
     /// AngleZero.Match.MatchManager timer (Prep 10s / Main 150s) that ran independently of
-    /// Phase3RoundController's own Countdown(3s)/Active(120s) clock -- see RoundTimerUI.cs's own
+    /// Phase3RoundController's own Countdown(3s)/Active(150s) clock -- see RoundTimerUI.cs's own
     /// doc for the Round State同期バグ this replaced.
     /// </summary>
     public class RoundTimerUITests
@@ -50,25 +50,25 @@ namespace AngleZero.Tests
         public void ActivePhase_ShowsWholeMinutesAndSeconds()
         {
             Phase3RoundController controller = MakeController();
-            controller.Tick(3f); // -> Active, 120s remaining
+            controller.Tick(3f); // -> Active, 150s remaining
 
             var (ui, text) = MakeUi(controller);
             ui.Tick();
 
-            Assert.That(text.text, Is.EqualTo("2:00"));
+            Assert.That(text.text, Is.EqualTo("2:30"));
         }
 
         [Test]
         public void ActivePhase_PadsSecondsBelowTen()
         {
             Phase3RoundController controller = MakeController();
-            controller.Tick(3f);  // -> Active, 120s remaining
-            controller.Tick(55f); // 65s remaining
+            controller.Tick(3f);  // -> Active, 150s remaining
+            controller.Tick(55f); // 95s remaining
 
             var (ui, text) = MakeUi(controller);
             ui.Tick();
 
-            Assert.That(text.text, Is.EqualTo("1:05"));
+            Assert.That(text.text, Is.EqualTo("1:35"));
         }
 
         [Test]

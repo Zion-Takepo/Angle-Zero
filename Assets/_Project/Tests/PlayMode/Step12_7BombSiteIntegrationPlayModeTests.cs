@@ -9,9 +9,10 @@ using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using AngleZero.Combat;
 using AngleZero.Map;
-using AngleZero.Match;
 using AngleZero.Objective;
 using AngleZero.Player;
+using AngleZero.Round;
+using AngleZero.Team;
 using AngleZero.UI;
 
 namespace AngleZero.Tests
@@ -116,48 +117,66 @@ namespace AngleZero.Tests
             }
         }
 
+        // Fix (legacy round system removal): originally drove BombPlanter/BombDefuser.Tick()
+        // directly (a Player-as-defuser debug path that predates Phase 3 and has no MatchManager
+        // dependency of its own) and read the round outcome off MatchManager.DefenderRoundWins.
+        // Phase 3 defuse is Bot-only (spec §20.9) -- already covered end to end by
+        // Step3_5DefuseSceneIntegrationTests/Step3_6RoundOutcomeSceneIntegrationTests -- so this
+        // now drives the real Phase3BombController plant path (the component that actually gates
+        // Player input in the live scene) through to a real explosion outcome via
+        // Phase3RoundController/Phase3RoundOutcomeController instead. This test's own remaining
+        // purpose -- both real formal sites individually accept a real plant, including a
+        // release-resets-progress check -- is unchanged.
         [UnityTest]
-        public IEnumerator TestF_RealPlantDefuseAndRoundOutcomeWorkAtWestSite()
+        public IEnumerator TestF_RealPlantAndRoundOutcomeWorkAtWestSite()
         {
-            yield return RunPlantDefuseScenario("site_west");
+            yield return RunPlantScenario("site_west", BombSiteId.A);
         }
 
         [UnityTest]
-        public IEnumerator TestF_RealPlantDefuseAndRoundOutcomeWorkAtEastSite()
+        public IEnumerator TestF_RealPlantAndRoundOutcomeWorkAtEastSite()
         {
-            yield return RunPlantDefuseScenario("site_east");
+            yield return RunPlantScenario("site_east", BombSiteId.B);
         }
 
         // Split into one scene load per test (matching every other PlayMode test in this
         // project): reloading the scene a second time within a single test destroys the
         // on-screen stick/button UI from the first load, and OnScreenControl.OnDisable throws
         // when it runs against an InputTestFixture device that has already been torn down.
-        private IEnumerator RunPlantDefuseScenario(string expectedId)
+        private IEnumerator RunPlantScenario(string expectedId, BombSiteId expectedSiteId)
         {
             yield return LoadScene();
             BombSite site = RequireFormalSites().Single(item => ReadSiteId(item) == expectedId);
             GameObject player = GameObject.Find("Player");
-            BombPlanter planter = player.GetComponent<BombPlanter>();
-            BombDefuser defuser = player.GetComponent<BombDefuser>();
-            MatchManager manager = GameObject.Find("MatchManager").GetComponent<MatchManager>();
+            var bombController = GameObject.Find("Phase3BombController").GetComponent<Phase3BombController>();
+            var roundController = GameObject.Find("Phase3RoundController").GetComponent<Phase3RoundController>();
+            var outcomeController = GameObject.Find("Phase3RoundOutcomeController").GetComponent<Phase3RoundOutcomeController>();
 
             player.transform.position = site.transform.position + Vector3.right * 2f;
-            planter.Tick(9f, true);
-            Assert.That(planter.PlantedBomb, Is.Null, "Planting started outside the site.");
+            Physics2D.SyncTransforms();
+            bombController.Tick(9f, true);
+            Assert.That(bombController.CurrentState, Is.EqualTo(BombState.Carried), "Planting started outside the site.");
 
             player.transform.position = site.transform.position;
-            planter.Tick(4f, true);
-            planter.Tick(0f, false);
-            Assert.That(planter.Progress01, Is.Zero, "Release must reset partial progress.");
-            planter.Tick(9f, true);
-            Assert.That(planter.PlantedBomb, Is.Not.Null);
-            Assert.That(ReadPlantedSite(planter), Is.SameAs(site));
-            Assert.That(ReadSiteId(ReadPlantedSite(planter)), Is.EqualTo(expectedId));
+            Physics2D.SyncTransforms();
+            bombController.Tick(0.02f, true); // establishes the candidate site and starts planting
+            bombController.Tick(1.5f, true); // partial progress
+            bombController.Tick(0f, false); // release
+            Assert.That(bombController.PlantProgress01, Is.Zero, "Release must reset partial progress.");
+            Assert.That(bombController.CurrentState, Is.EqualTo(BombState.Carried));
+
+            bombController.Tick(0.02f, true);
+            bombController.Tick(3f, true); // exceeds the 3s plant duration
+            Assert.That(bombController.CurrentState, Is.EqualTo(BombState.Planted));
+            Assert.That(bombController.PlantedSiteId, Is.EqualTo(expectedSiteId));
 
             yield return null;
-            defuser.Tick(9f, true);
-            Assert.That(planter.PlantedBomb.WasDefused, Is.True);
-            Assert.That(manager.DefenderRoundWins, Is.EqualTo(1));
+            bombController.TickBombTimer(1000f); // exceeds the 35s fuse
+            outcomeController.Evaluate();
+
+            Assert.That(roundController.CurrentState, Is.EqualTo(RoundState.Ended));
+            Assert.That(roundController.Winner, Is.EqualTo(TeamId.Attackers));
+            Assert.That(roundController.EndReason, Is.EqualTo(RoundEndReason.BombExploded));
         }
 
         [UnityTest]
@@ -216,14 +235,6 @@ namespace AngleZero.Tests
                 "siteId", BindingFlags.Instance | BindingFlags.NonPublic);
             Assert.That(field, Is.Not.Null, "BombSite formal Site ID is missing.");
             return (string)field.GetValue(site);
-        }
-
-        private static BombSite ReadPlantedSite(BombPlanter planter)
-        {
-            PropertyInfo property = typeof(BombPlanter).GetProperty(
-                "PlantedAtSite", BindingFlags.Instance | BindingFlags.Public);
-            Assert.That(property, Is.Not.Null, "Plant completion must expose its formal site.");
-            return (BombSite)property.GetValue(planter);
         }
 
         private static Dictionary<Vector2Int, int> FloodDistances(

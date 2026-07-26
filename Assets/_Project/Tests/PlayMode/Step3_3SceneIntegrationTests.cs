@@ -56,7 +56,7 @@ namespace AngleZero.Tests
             Assert.That(controller.Roster.TotalCount(TeamId.Defenders), Is.EqualTo(3));
             Assert.That(controller.CurrentState, Is.EqualTo(RoundState.Countdown));
             Assert.That(controller.CountdownRemaining, Is.GreaterThan(0f));
-            Assert.That(controller.ActiveRoundRemaining, Is.EqualTo(120f).Within(0.01f));
+            Assert.That(controller.ActiveRoundRemaining, Is.EqualTo(150f).Within(0.01f));
         }
 
         [UnityTest]

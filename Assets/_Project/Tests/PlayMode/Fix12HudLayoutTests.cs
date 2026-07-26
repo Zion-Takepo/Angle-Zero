@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
 using AngleZero.Combat;
-using AngleZero.Match;
+using AngleZero.Round;
 
 namespace AngleZero.Tests
 {
@@ -38,11 +38,11 @@ namespace AngleZero.Tests
             var canvas = GameObject.Find("Canvas");
             var player = GameObject.Find("Player");
             var bot = GameObject.Find("Bot");
-            var matchManagerGo = GameObject.Find("MatchManager");
+            var roundControllerGo = GameObject.Find("Phase3RoundController");
             Assert.IsNotNull(canvas);
             Assert.IsNotNull(player);
             Assert.IsNotNull(bot);
-            Assert.IsNotNull(matchManagerGo);
+            Assert.IsNotNull(roundControllerGo);
 
             // §18.1 zone anchors: bottom-left (HealthBar/PlayerName), bottom-center
             // (ConeGauge/ObjectiveProgress), top-left (icons), top-right (minimap/timer/survivors).
@@ -66,12 +66,15 @@ namespace AngleZero.Tests
             Assert.That(playerMarker.anchoredPosition.x, Is.GreaterThan(markerXBefore),
                 "The local Player marker should move right when the Player moves east.");
 
-            // Round timer reflects MatchManager's live phase time.
-            var matchManager = matchManagerGo.GetComponent<MatchManager>();
-            matchManager.Tick(11f); // Prep (10s) -> Main (150s)
+            // Round timer reflects Phase3RoundController's live Active-round time.
+            var roundController = roundControllerGo.GetComponent<Phase3RoundController>();
+            float remainingBefore = roundController.ActiveRoundRemaining;
+            roundController.Tick(11f);
             yield return null;
             var timerText = canvas.transform.Find("RoundTimer").GetComponent<Text>();
             Assert.That(timerText.text, Does.Match(@"^\d+:\d{2}$"), "Round timer should show a M:SS-formatted time.");
+            Assert.That(roundController.ActiveRoundRemaining, Is.LessThan(remainingBefore),
+                "The timer must actually be live, not a static placeholder.");
 
             // Survivor count reflects the real TeamRoster (Phase 3 Step 3-7: no longer the old
             // Phase 1 1v1 HealthComponent-array format).

@@ -307,7 +307,7 @@ namespace AngleZero.Tests
             Assert.That(GameObject.Find("Phase3DefuseCoordinator"), Is.Not.Null);
             Assert.That(GameObject.Find("Phase3RoundOutcomeController"), Is.Not.Null);
             Assert.That(GameObject.Find("Phase3SpectatorController"), Is.Not.Null);
-            Assert.That(GameObject.Find("MatchManager"), Is.Not.Null, "The legacy Phase 1/2 MatchManager must remain untouched.");
+            Assert.That(GameObject.Find("MatchManager"), Is.Null, "The legacy Phase 1/2 MatchManager must have been removed.");
 
             foreach (string name in new[] { "Player", "Bot", "AttackerBot01", "AttackerBot02", "DefenderBot02", "DefenderBot03" })
                 Assert.That(GameObject.Find(name), Is.Not.Null, $"{name} must still exist.");

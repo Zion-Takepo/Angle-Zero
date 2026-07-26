@@ -185,7 +185,7 @@ namespace AngleZero.Tests
         public void TestD_PrePlant_TimeExpired_DefendersWin()
         {
             Rig rig = MakeRig();
-            rig.RoundController.Tick(120f); // exhausts the 120s active timer -> RoundTimeExpired
+            rig.RoundController.Tick(150f); // exhausts the 150s active timer -> RoundTimeExpired
 
             rig.OutcomeController.Evaluate();
 
@@ -211,7 +211,7 @@ namespace AngleZero.Tests
         public void TestF_PrePlant_DefendersEliminated_OutranksTimeExpired()
         {
             Rig rig = MakeRig();
-            rig.RoundController.Tick(120f); // time already expired
+            rig.RoundController.Tick(150f); // time already expired
             KillAll(rig.DefenderHealths); // but defenders also wiped this same instant
 
             rig.OutcomeController.Evaluate();
@@ -395,7 +395,6 @@ namespace AngleZero.Tests
                 {
                     "Player", "Bot", "AttackerBot01", "AttackerBot02", "DefenderBot02", "DefenderBot03",
                     "TeamRoster", "Phase3RoundController", "Phase3BombController", "Phase3DefuseCoordinator",
-                    "MatchManager",
                 })
                 {
                     Assert.That(scene.GetRootGameObjects().Count(r => r.name == name), Is.EqualTo(1), $"{name} must still be exactly one root.");

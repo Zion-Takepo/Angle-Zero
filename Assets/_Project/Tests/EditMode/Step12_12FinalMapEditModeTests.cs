@@ -31,7 +31,6 @@ namespace AngleZero.Tests
             "FogOfWar",
             "InputManager",
             "Main Camera",
-            "MatchManager",
             "Phase3BombController",
             "Phase3DefuseCoordinator",
             "Phase3RoundController",

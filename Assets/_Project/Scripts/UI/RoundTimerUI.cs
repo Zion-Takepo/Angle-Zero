@@ -11,7 +11,7 @@ namespace AngleZero.UI
     /// -- a completely separate Phase 1/2 Prep(10s)/Main(150s) timer that ticks every frame
     /// independently of <see cref="Phase3RoundController"/>, the actual Phase 3 state machine that
     /// gates Player/Bot movement/firing (<c>ActionsAllowed</c>) and owns the real Countdown(3s)/
-    /// Active(120s) clock. The two timers were never synchronized -- the HUD could show a Prep/Main
+    /// Active(150s) clock. The two timers were never synchronized -- the HUD could show a Prep/Main
     /// value with no relationship to whether the round was actually in Countdown or Active, which is
     /// exactly what read as "a stray countdown starting before the real one" and "time draining
     /// before Active begins". This now reads <see cref="Phase3RoundController"/> directly -- the

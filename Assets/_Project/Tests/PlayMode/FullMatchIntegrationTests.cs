@@ -7,8 +7,8 @@ using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using AngleZero.AI;
 using AngleZero.Combat;
-using AngleZero.Match;
-using AngleZero.Objective;
+using AngleZero.Round;
+using AngleZero.Team;
 
 namespace AngleZero.Tests
 {
@@ -20,6 +20,19 @@ namespace AngleZero.Tests
     /// per-system unit tests, each testing its own isolated rig, structurally can't see.
     /// Unity's test framework fails a [UnityTest] on any Debug.LogError/exception during the
     /// run, which is what actually enforces the DoD's "no errors" half.
+    ///
+    /// Fix (legacy round system removal): originally exercised this same live input -> combat ->
+    /// elimination chain through the Phase 1/2 MatchManager (input -> PlayerController facing ->
+    /// PlayerCombat targeting -> WeaponController -> HealthComponent -> Died ->
+    /// MatchEliminationBridge -> MatchManager). MatchManager has since been removed from the
+    /// scene -- Phase 3's TeamRoster/Phase3RoundOutcomeController/Phase3RoundController are now
+    /// the sole round/outcome sources, so this test re-targets the same real-input wiring proof
+    /// at them instead. The old second test in this file
+    /// (RealBombPlanterAndDefuser_WireIntoMatchManager_OnceTheSceneIsLoaded) verified a
+    /// MatchManager-specific bug (its own ObservePlanter wiring only surviving into Play mode via
+    /// Start(), not the Editor bootstrap) that has no Phase3BombController equivalent -- every
+    /// Phase3BombController scene-integration test (Step3_4/3_5/3_6) already proves that
+    /// component's own Start()-time wiring survives a real scene load, so it is not re-added here.
     /// </summary>
     public class FullMatchIntegrationTests : InputTestFixture
     {
@@ -38,7 +51,7 @@ namespace AngleZero.Tests
         }
 
         [UnityTest]
-        public IEnumerator FullMatch_PlaysFromPrepToDecision_WithoutErrors()
+        public IEnumerator RealFire_KillsADefender_AndPhase3RoundOutcomeDeclaresAttackersViaRealWiring()
         {
             var gamepad = InputSystem.AddDevice<Gamepad>();
 
@@ -48,18 +61,18 @@ namespace AngleZero.Tests
             Phase3RoundTestSupport.SkipCountdownIfPresent();
             DisableStep125GeometryForPhase1Integration();
 
-            var matchManagerGo = GameObject.Find("MatchManager");
             var playerGo = GameObject.Find("Player");
             var botGo = GameObject.Find("Bot");
-            Assert.IsNotNull(matchManagerGo, "MatchManager should exist in the scene.");
             Assert.IsNotNull(playerGo);
             Assert.IsNotNull(botGo);
 
-            var matchManager = matchManagerGo.GetComponent<MatchManager>();
+            var roundController = GameObject.Find("Phase3RoundController").GetComponent<Phase3RoundController>();
+            var outcomeController = GameObject.Find("Phase3RoundOutcomeController").GetComponent<Phase3RoundOutcomeController>();
+            var roster = GameObject.Find("TeamRoster").GetComponent<TeamRoster>();
             var botHealth = botGo.GetComponent<HealthComponent>();
 
             // Step 12-8 moved the formal spawns off this straight shot. This test's own purpose
-            // (proving the live input -> combat -> elimination -> round-end wiring chain, not
+            // (proving the live input -> combat -> elimination -> round-outcome wiring chain, not
             // exercising real map geometry) is decoupled from wherever the map's formal spawns
             // are, so pin the two back to the simple face-off this test was written around.
             playerGo.transform.position = Vector3.zero;
@@ -83,21 +96,14 @@ namespace AngleZero.Tests
             GameObject.Find("DefenderBot02").GetComponent<BotAI>().enabled = false;
             GameObject.Find("DefenderBot03").GetComponent<BotAI>().enabled = false;
 
-            // MatchManager should have auto-started (its own Start()) into round 1's prep phase.
-            Assert.That(matchManager.CurrentRoundNumber, Is.EqualTo(1));
-            Assert.That(matchManager.CurrentPhase, Is.EqualTo(RoundPhase.Prep));
+            Assert.That(roundController.CurrentState, Is.EqualTo(RoundState.Active));
 
-            // Fast-forward through the prep phase (skip real wall-clock waiting; auto-ticking
-            // itself was already exercised by the two real frames above without erroring).
-            matchManager.Tick(11f);
-            Assert.That(matchManager.CurrentPhase, Is.EqualTo(RoundPhase.Main));
-
-            // Round 1, played for real: move/aim/fire via simulated input and let the live
+            // Round played for real: move/aim/fire via simulated input and let the live
             // pipeline resolve it on its own -- input -> PlayerController facing -> PlayerCombat
-            // targeting -> WeaponController -> HealthComponent -> Died -> MatchEliminationBridge
-            // -> MatchManager. This is exactly the chain that was silently broken before step 12
-            // (no Fire input existed, and event wiring done in the editor bootstrap never
-            // actually survived into Play mode).
+            // targeting -> WeaponController -> HealthComponent -> Died -> TeamRoster. This is
+            // exactly the chain that was silently broken before step 12 (no Fire input existed,
+            // and event wiring done in the editor bootstrap never actually survived into Play
+            // mode).
             Set(gamepad.rightStick, new Vector2(0f, 1f)); // Bot sits at (0, 8): aim/face toward it
             Set(gamepad.rightTrigger, 1f); // hold fire
             yield return null;
@@ -113,76 +119,25 @@ namespace AngleZero.Tests
 
             Assert.IsTrue(botHealth.IsDead, "The bot should die to real simulated player fire within the timeout.");
 
-            yield return null; // let the Died event / elimination bridge / round-end propagate
+            yield return null; // let the Died event propagate into TeamRoster
 
-            Assert.That(matchManager.CurrentPhase, Is.EqualTo(RoundPhase.Ended));
-            Assert.That(matchManager.AttackerRoundWins, Is.EqualTo(1),
-                "Killing the bot (defender) should score the round for attackers via the real death -> elimination wiring, not a direct Notify call.");
+            Assert.That(roster.DeadCount(TeamId.Defenders), Is.EqualTo(1),
+                "The real death -> TeamRoster wiring must register it without a direct Notify call.");
 
             Set(gamepad.rightTrigger, 0f);
 
-            // Play out the rest of the match via direct round-outcome calls: combat correctness
-            // itself is already covered by steps 3-11's own tests, and round 1 above already
-            // proved the live combat -> elimination -> round-end chain connects for real. What's
-            // left to prove here is that MatchManager threads a whole match through to a decision.
-            matchManager.StartNextRound();
-            Assert.That(matchManager.CurrentRoundNumber, Is.EqualTo(2));
-            Assert.That(matchManager.CurrentPhase, Is.EqualTo(RoundPhase.Prep));
+            // Finish eliminating the Defenders directly: combat correctness itself is already
+            // covered by steps 3-11's own tests, and the block above already proved the live
+            // combat -> TeamRoster wiring connects for real. What's left to prove here is that
+            // Phase3RoundOutcomeController reacts to a real full-team wipe (assembled from
+            // TeamRoster, not a direct Notify call) the same way it does in its own isolated tests.
+            GameObject.Find("DefenderBot02").GetComponent<HealthComponent>().ApplyDamage(999f, HitZone.Body);
+            GameObject.Find("DefenderBot03").GetComponent<HealthComponent>().ApplyDamage(999f, HitZone.Body);
+            outcomeController.Evaluate();
 
-            matchManager.NotifyBombDefused(); // round 2: defenders (1-1)
-            matchManager.StartNextRound();
-            matchManager.NotifyBombExploded(); // round 3: attackers (2-1)
-            matchManager.StartNextRound();
-            matchManager.NotifyBombExploded(); // round 4: attackers (3-1)
-            matchManager.StartNextRound();
-            matchManager.NotifyBombExploded(); // round 5: attackers (4-1) -> match decided
-
-            Assert.That(matchManager.MatchWinner, Is.EqualTo(RoundWinner.Attackers));
-            Assert.That(matchManager.AttackerRoundWins, Is.EqualTo(4));
-            Assert.That(matchManager.DefenderRoundWins, Is.EqualTo(1));
-            Assert.That(matchManager.CurrentRoundNumber, Is.EqualTo(5));
-
-            matchManager.StartNextRound(); // match over: further advancement is a no-op
-            Assert.That(matchManager.CurrentRoundNumber, Is.EqualTo(5));
-
-            UnloadScene();
-        }
-
-        [UnityTest]
-        public IEnumerator RealBombPlanterAndDefuser_WireIntoMatchManager_OnceTheSceneIsLoaded()
-        {
-            // Specifically targets a bug found during step 12's own integration audit: the
-            // editor bootstrap called MatchManager.ObservePlanter() directly at edit time, but
-            // C# event subscriptions aren't serialized data -- that call had zero effect once
-            // the scene was saved and later played. Fixed by moving the wiring into
-            // MatchManager.Start(). This test would have caught that regression.
-            SceneManager.LoadScene(0, LoadSceneMode.Single);
-            yield return null;
-            yield return null;
-            Phase3RoundTestSupport.SkipCountdownIfPresent();
-            DisableStep125GeometryForPhase1Integration();
-
-            var playerGo = GameObject.Find("Player");
-            var siteGo = GameObject.Find("BombSite_A");
-            Assert.IsNotNull(playerGo);
-            Assert.IsNotNull(siteGo, "BombSite_A should exist in the scene.");
-
-            var planter = playerGo.GetComponent<BombPlanter>();
-            var defuser = playerGo.GetComponent<BombDefuser>();
-            Assert.IsNotNull(planter);
-            Assert.IsNotNull(defuser);
-
-            playerGo.transform.position = siteGo.transform.position;
-
-            planter.Tick(9f, interactHeld: true); // exceeds the 8s plant duration in one step
-            Assert.IsNotNull(planter.PlantedBomb, "Planting at a real site in the loaded scene should work.");
-
-            yield return null; // let the BombPlanted event (and MatchManager's subscription) run
-
-            defuser.Tick(9f, interactHeld: true); // exceeds the 8s defuse duration in one step
-
-            Assert.IsTrue(planter.PlantedBomb.WasDefused,
-                "The real BombDefuser's target should have been auto-assigned by MatchManager's runtime wiring -- if it wasn't, this Tick would be a no-op against a null target.");
+            Assert.That(roundController.CurrentState, Is.EqualTo(RoundState.Ended));
+            Assert.That(roundController.Winner, Is.EqualTo(TeamId.Attackers));
+            Assert.That(roundController.EndReason, Is.EqualTo(RoundEndReason.DefendersEliminated));
 
             UnloadScene();
         }

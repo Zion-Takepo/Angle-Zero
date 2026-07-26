@@ -7,7 +7,6 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using AngleZero.Map;
-using AngleZero.Match;
 using AngleZero.Objective;
 using AngleZero.Player;
 using AngleZero.UI;
@@ -102,11 +101,6 @@ namespace AngleZero.Tests
                     Is.SameAs(planter));
                 Assert.That(serializedProgress.FindProperty("defuser").objectReferenceValue,
                     Is.SameAs(defuser));
-
-                MatchManager manager = FindComponents<MatchManager>(scene).Single();
-                SerializedObject serializedManager = new SerializedObject(manager);
-                AssertArrayContains(serializedManager, "bombPlantersToResetEachRound", planter);
-                AssertArrayContains(serializedManager, "defusersToNotifyOnPlant", defuser);
             });
         }
 
@@ -212,15 +206,6 @@ namespace AngleZero.Tests
             SerializedProperty property = new SerializedObject(site).FindProperty("siteId");
             Assert.That(property, Is.Not.Null, "BombSite must serialize its formal Site ID.");
             return property.stringValue;
-        }
-
-        private static void AssertArrayContains(
-            SerializedObject serializedObject, string fieldName, UnityEngine.Object expected)
-        {
-            SerializedProperty array = serializedObject.FindProperty(fieldName);
-            Assert.That(array, Is.Not.Null);
-            Assert.That(Enumerable.Range(0, array.arraySize).Any(index =>
-                array.GetArrayElementAtIndex(index).objectReferenceValue == expected), Is.True);
         }
 
         private static bool IsInside(MapRegionDefinition region, Vector3 point)

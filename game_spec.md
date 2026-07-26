@@ -498,7 +498,7 @@ RoundState
 | 項目 | 初期値 |
 |---|---:|
 | Countdown | 3秒 |
-| 通常ラウンド | 120秒 |
+| 通常ラウンド | 150秒 |
 | Bomb設置 | 3秒 |
 | Bomb爆発 | 35秒 |
 | Bomb解除 | 5秒 |
@@ -874,7 +874,7 @@ Phase 2の§12と同様、各ステップの完了条件（DoD）を満たした
 - **次Stepへ進む条件**：6体が同時に存在し、味方討ち・味方索敵が発生しないこと。
 
 ### Step 3-3：RoundState・Countdown・通常タイマー
-- **目的**：`RoundState`（Initializing→Countdown→Active→BombPlanted→Ended）とCountdown 3秒・通常ラウンド120秒のタイマーを実装する。
+- **目的**：`RoundState`（Initializing→Countdown→Active→BombPlanted→Ended）とCountdown 3秒・通常ラウンド150秒のタイマーを実装する。
 - **前提**：Step 3-1/3-2完了。
 - **実装対象**：`RoundState`列挙と状態遷移、Countdown中の入力・AI停止、Active中の通常タイマー減少、状態ごとの許可/禁止アクション（§20.4）。
 - **変更禁止**：Bomb関連ロジック（Step 3-4以降）。
@@ -955,7 +955,7 @@ Phase 3は以下を全て満たした時点で完了とする。
 4. フレンドリーファイアが発生しない（味方を索敵・照準・射撃対象にしない）
 5. 復活なし（死亡後はそのラウンド中永続的に離脱する）
 6. Countdown 3秒が機能する
-7. 通常ラウンド時間120秒が機能する
+7. 通常ラウンド時間150秒が機能する
 8. BombSite A/Bどちらにも設置可能
 9. Bomb設置3秒が機能する
 10. Bomb爆発までの35秒が機能する

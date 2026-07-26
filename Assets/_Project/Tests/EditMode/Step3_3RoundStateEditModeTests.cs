@@ -81,7 +81,7 @@ namespace AngleZero.Tests
             Assert.That(countdownStarted, Is.EqualTo(1));
             Assert.That(controller.CurrentState, Is.EqualTo(RoundState.Countdown));
             Assert.That(controller.CountdownRemaining, Is.EqualTo(3f).Within(0.0001f));
-            Assert.That(controller.ActiveRoundRemaining, Is.EqualTo(120f).Within(0.0001f));
+            Assert.That(controller.ActiveRoundRemaining, Is.EqualTo(150f).Within(0.0001f));
         }
 
         [Test]
@@ -111,7 +111,7 @@ namespace AngleZero.Tests
             var controller = MakeController();
             controller.InitializeRound();
             controller.Tick(2f);
-            Assert.That(controller.ActiveRoundRemaining, Is.EqualTo(120f).Within(0.0001f));
+            Assert.That(controller.ActiveRoundRemaining, Is.EqualTo(150f).Within(0.0001f));
         }
 
         [Test]
@@ -123,7 +123,7 @@ namespace AngleZero.Tests
             Assert.That(controller.CurrentState, Is.EqualTo(RoundState.Active));
 
             controller.Tick(10f);
-            Assert.That(controller.ActiveRoundRemaining, Is.EqualTo(110f).Within(0.0001f));
+            Assert.That(controller.ActiveRoundRemaining, Is.EqualTo(140f).Within(0.0001f));
 
             controller.Tick(1000f);
             Assert.That(controller.ActiveRoundRemaining, Is.EqualTo(0f));
@@ -152,7 +152,7 @@ namespace AngleZero.Tests
             int expiredCount = 0;
             controller.OnRoundTimeExpired += () => expiredCount++;
 
-            controller.Tick(120f);
+            controller.Tick(150f);
             Assert.That(controller.RoundTimeExpired, Is.True);
             Assert.That(controller.ActiveRoundRemaining, Is.EqualTo(0f));
             Assert.That(expiredCount, Is.EqualTo(1));

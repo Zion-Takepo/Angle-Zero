@@ -220,7 +220,7 @@ namespace AngleZero.Tests
 
             var roundController = GameObject.Find("Phase3RoundController").GetComponent<Phase3RoundController>();
             Assert.That(roundController.CurrentState, Is.EqualTo(RoundState.Active));
-            Assert.That(roundController.ActiveRoundRemaining, Is.EqualTo(120f).Within(0.01f));
+            Assert.That(roundController.ActiveRoundRemaining, Is.EqualTo(150f).Within(0.01f));
 
             foreach (string name in new[] { "Bot", "AttackerBot01", "AttackerBot02", "DefenderBot02", "DefenderBot03" })
                 Assert.That(GameObject.Find(name), Is.Not.Null, $"{name} must still exist.");

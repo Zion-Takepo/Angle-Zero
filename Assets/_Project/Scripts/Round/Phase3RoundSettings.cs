@@ -47,7 +47,7 @@ namespace AngleZero.Round
     {
         public static Phase3RoundSettings Default { get; } = new Phase3RoundSettings(
             countdownDuration: 3f,
-            activeRoundDuration: 120f,
+            activeRoundDuration: 150f,
             plantDuration: 3f,
             bombDuration: 35f,
             defuseDuration: 5f,

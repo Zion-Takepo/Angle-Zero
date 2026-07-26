@@ -12,10 +12,11 @@ using AngleZero.CameraControl;
 using AngleZero.Combat;
 using AngleZero.Environment;
 using AngleZero.Map;
-using AngleZero.Match;
 using AngleZero.Objective;
 using AngleZero.Player;
 using AngleZero.Recon;
+using AngleZero.Round;
+using AngleZero.Team;
 
 namespace AngleZero.Tests
 {
@@ -46,18 +47,38 @@ namespace AngleZero.Tests
             Physics2D.SyncTransforms();
         }
 
+        // Fix (legacy round system removal): originally played two consecutive rounds through
+        // MatchManager.StartNextRound() -- plant+defuse at the west site, then plant+explosion at
+        // the east site. Phase 3's own round system has no in-place "next round" (a fresh Scene
+        // reload is Step 3-9's own job, not yet wired here), so this is split into one real-plant-
+        // then-explosion scenario per site, one scene load each (matching every other test in this
+        // file's own LoadScene() pattern). Defuse-mechanics correctness itself (now Bot-driven per
+        // spec §20.9, not Player-driven) is already covered by Step3_5DefuseSceneIntegrationTests/
+        // Step3_6RoundOutcomeSceneIntegrationTests -- this test's own remaining purpose is proving
+        // both real formal sites individually support a real plant through to a real round outcome
+        // on the finalized map.
         [UnityTest]
-        public IEnumerator TestA_BothSitesSupportARealPlantThenDefuseAndPlantThenExplosion_AcrossTwoRounds()
+        public IEnumerator TestA_WestSiteSupportsARealPlantThenExplosion()
+        {
+            yield return RunPlantThenExplosionScenario("BombSite_A");
+        }
+
+        [UnityTest]
+        public IEnumerator TestA_EastSiteSupportsARealPlantThenExplosion()
+        {
+            yield return RunPlantThenExplosionScenario("BombSite_B");
+        }
+
+        private IEnumerator RunPlantThenExplosionScenario(string siteName)
         {
             yield return LoadScene();
 
             GameObject player = GameObject.Find("Player");
             GameObject canvas = GameObject.Find("Canvas");
-            var matchManager = GameObject.Find("MatchManager").GetComponent<MatchManager>();
-            var planter = player.GetComponent<BombPlanter>();
-            var defuser = player.GetComponent<BombDefuser>();
-            GameObject siteWest = GameObject.Find("BombSite_A");
-            GameObject siteEast = GameObject.Find("BombSite_B");
+            var roundController = GameObject.Find("Phase3RoundController").GetComponent<Phase3RoundController>();
+            var bombController = GameObject.Find("Phase3BombController").GetComponent<Phase3BombController>();
+            var outcomeController = GameObject.Find("Phase3RoundOutcomeController").GetComponent<Phase3RoundOutcomeController>();
+            GameObject site = GameObject.Find(siteName);
 
             // HUD/minimap/Fog must already be present before anything else happens.
             Assert.That(canvas.transform.Find("HealthBar"), Is.Not.Null);
@@ -65,35 +86,25 @@ namespace AngleZero.Tests
             Assert.That(canvas.transform.Find("RoundTimer"), Is.Not.Null);
             Assert.That(GameObject.Find("FogOfWar"), Is.Not.Null);
 
-            Assert.That(matchManager.CurrentPhase, Is.EqualTo(RoundPhase.Prep));
-            matchManager.Tick(11f);
-            Assert.That(matchManager.CurrentPhase, Is.EqualTo(RoundPhase.Main));
+            Assert.That(roundController.CurrentState, Is.EqualTo(RoundState.Active));
 
-            // Round 1: real plant then real defuse at the WEST site.
-            player.transform.position = siteWest.transform.position;
-            planter.Tick(9f, true);
-            Assert.That(planter.PlantedBomb, Is.Not.Null, "West site must accept a real plant.");
-            yield return null; // let BombPlanted -> MatchManager's own wiring run
-            defuser.Tick(9f, true);
-            Assert.That(planter.PlantedBomb.WasDefused, Is.True);
-            Assert.That(matchManager.DefenderRoundWins, Is.EqualTo(1));
-            Assert.That(matchManager.CurrentPhase, Is.EqualTo(RoundPhase.Ended));
+            // Real plant at the given site.
+            player.transform.position = site.transform.position;
+            Physics2D.SyncTransforms();
+            bombController.Tick(0.02f, true);
+            bombController.Tick(3f, true); // exceeds the 3s plant duration
+            Assert.That(bombController.CurrentState, Is.EqualTo(BombState.Planted),
+                $"{siteName} must accept a real plant.");
+            Assert.That(roundController.CurrentState, Is.EqualTo(RoundState.BombPlanted));
 
-            matchManager.StartNextRound();
-            Assert.That(matchManager.CurrentRoundNumber, Is.EqualTo(2));
-            matchManager.Tick(11f);
-            Assert.That(matchManager.CurrentPhase, Is.EqualTo(RoundPhase.Main));
+            // Real fuse expiry (not a direct Notify call) -> real OnExploded wiring ->
+            // Phase3RoundOutcomeController declares the round for real.
+            bombController.TickBombTimer(1000f); // exceeds the 35s fuse
+            outcomeController.Evaluate();
 
-            // Round 2: real plant then a real fuse expiry (not a direct Notify call) at the
-            // EAST site.
-            player.transform.position = siteEast.transform.position;
-            planter.Tick(9f, true);
-            Assert.That(planter.PlantedBomb, Is.Not.Null, "East site must accept a real plant.");
-            Bomb bomb = planter.PlantedBomb;
-            yield return null;
-            bomb.Tick(31f); // exceeds the 30s fuse -> real Detonate() -> real OnExploded wiring
-            Assert.That(bomb.Exploded, Is.True);
-            Assert.That(matchManager.AttackerRoundWins, Is.EqualTo(1));
+            Assert.That(roundController.CurrentState, Is.EqualTo(RoundState.Ended));
+            Assert.That(roundController.Winner, Is.EqualTo(TeamId.Attackers));
+            Assert.That(roundController.EndReason, Is.EqualTo(RoundEndReason.BombExploded));
         }
 
         [UnityTest]
